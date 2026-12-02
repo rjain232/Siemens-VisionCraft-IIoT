@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HMITags Live Monitor (OPC UA - PLC_CPU1_MB)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    h1 { font-size: 18px; margin: 0 0 12px; color: #38bdf8; }
+    .bar { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; font-size: 13px; color: #94a3b8; }
+    .badge { padding: 3px 8px; border-radius: 4px; background: #1e293b; border: 1px solid #334155; }
+    .ok { color: #4ade80; border-color: #166534; }
+    .err { color: #f87171; border-color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #1e293b; border-radius: 6px; overflow: hidden; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+    th { background: #0f172a; color: #94a3b8; font-weight: 600; }
+    tr:hover { background: #263349; }
+    input[type="text"] { width: 90px; padding: 4px 6px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 4px; }
+    button { padding: 4px 10px; background: #0284c7; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #0369a1; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <h1>HMITags Live Monitor (OPC UA &rarr; PLC_CPU1_MB)</h1>
+  <div class="bar">
+    <span id="status" class="badge">Connecting...</span>
+    <span id="endpoint" class="badge mono">opc.tcp://192.168.6.255:4840</span>
+    <span id="updated" class="badge">Last update: -</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>HMI Tag Name</th>
+        <th>PLC Tag</th>
+        <th>Type</th>
+        <th>Live Value</th>
+        <th>Status</th>
+        <th>Write</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <script>
+    const rowsEl = document.getElementById('rows');
+    const statusEl = document.getElementById('status');
+    const updatedEl = document.getElementById('updated');
+    let initialized = false;
+
+    async function writeTag(plcTag, dataType, val) {
+      await fetch('/api/opcua/write', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plcTag, dataType, value: val })
+      });
+      await poll();
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Read failed');
+
+        statusEl.textContent = `Connected (${data.count} tags)`;
+        statusEl.className = 'badge ok';
+        updatedEl.textContent = 'Last update: ' + new Date().toLocaleTimeString();
+
+        if (!initialized) {
+          rowsEl.innerHTML = data.tags.map((t, i) => `
+            <tr>
+              <td class="mono">${t.name}</td>
+              <td class="mono">${t.plcTag}</td>
+              <td>${t.dataType}</td>
+              <td class="mono" id="val-${i}">${t.value}</td>
+              <td id="st-${i}">${t.status}</td>
+              <td>
+                ${t.dataType === 'Bool'
+                  ? `<button onclick="writeTag('${t.plcTag}','Bool',true)">TRUE</button>
+                     <button onclick="writeTag('${t.plcTag}','Bool',false)">FALSE</button>`
+                  : `<input type="text" id="in-${i}" placeholder="value" />
+                     <button onclick="writeTag('${t.plcTag}','${t.dataType}',document.getElementById('in-${i}').value)">Write</button>`
+                }
+              </td>
+            </tr>
+          `).join('');
+          initialized = true;
+        } else {
+          data.tags.forEach((t, i) => {
+            const v = document.getElementById(`val-${i}`);
+            const s = document.getElementById(`st-${i}`);
+            if (v) v.textContent = String(t.value);
+            if (s) s.textContent = t.status;
+          });
+        }
+      } catch (e) {
+        statusEl.textContent = 'Error: ' + e.message;
+        statusEl.className = 'badge err';
+      }
+    }
+
+    async function loop() {
+      await poll();
+      setTimeout(loop, 500);
+    }
+    loop();
+  </script>
+</body>
+</html>

@@ -16,17 +16,17 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 
-:: 2. Launch ImageToJSX_Agent (VisionCraft Studio on Port 4000)
-echo [*] Starting VisionCraft Transpiler & Studio on Port 4000...
-start "VisionCraft Studio (Port 4000)" cmd /k "cd /d "%~dp0ImageToJSX_Agent" && npm start"
+:: 2. Launch ImageToJSX_Agent (VisionCraft Studio on Port 4080)
+echo [*] Starting VisionCraft Transpiler and Studio on Port 4080...
+start "VisionCraft_Studio" cmd /k "cd /d %~dp0ImageToJSX_Agent && npm start"
 
-:: 3. Launch JSW_Backend HMI Bridge (Port 5055 & Port 5050)
+:: 3. Launch JSW_Backend HMI Bridge (Port 5055)
 echo [*] Starting Siemens HMI WebSocket Bridge on Port 5055...
-start "Siemens HMI Bridge (Port 5055)" cmd /k "cd /d "%~dp0JSW_Backend" && node start_hmi_server.js"
+start "Siemens_HMI_Bridge" cmd /k "cd /d %~dp0JSW_Backend && node start_hmi_server.js"
 
-:: 4. Launch React SCADA Dashboard (Port 3000)
-echo [*] Starting JSW SCADA Industrial Dashboard on Port 3000...
-start "JSW SCADA HMI (Port 3000)" cmd /k "cd /d "%~dp0JSW_UI" && npm run dev"
+:: 4. Launch React SCADA Dashboard (Port 5173)
+echo [*] Starting JSW SCADA Industrial Dashboard on Port 5173...
+start "JSW_SCADA_HMI" cmd /k "cd /d %~dp0JSW_UI && npm run dev"
 
 echo.
 echo =======================================================================

@@ -22,9 +22,14 @@ namespace TIA_Antigravity_Bridge
         private static HttpListener _httpListener;
         private static int _activePort = 5088;
 
-        static void Main(string[] args)
+        static Program()
         {
             AppDomain.CurrentDomain.AssemblyResolve += SiemensAssemblyResolver;
+        }
+
+        static void Main(string[] args)
+        {
+            string backupPath = args.Length > 0 ? args[0] : null;
 
             Console.Title = "Siemens TIA Portal V20 - Antigravity / Gemini AI Bridge";
             Console.ForegroundColor = ConsoleColor.Cyan;
@@ -33,7 +38,14 @@ namespace TIA_Antigravity_Bridge
             Console.WriteLine("=======================================================================");
             Console.ResetColor();
 
-            ConnectToOpenTiaPortal();
+            if (!string.IsNullOrEmpty(backupPath))
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"[*] Target Backup Provided: {backupPath}");
+                Console.ResetColor();
+            }
+
+            ConnectToOpenTiaPortal(backupPath);
 
             StartHttpServer();
         }
@@ -63,7 +75,7 @@ namespace TIA_Antigravity_Bridge
             return null;
         }
 
-        static void ConnectToOpenTiaPortal()
+        static void ConnectToOpenTiaPortal(string targetBackupPath = null)
         {
             try
             {
@@ -71,22 +83,45 @@ namespace TIA_Antigravity_Bridge
                 var processes = TiaPortal.GetProcesses();
                 if (processes.Count > 0)
                 {
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"[+] Found {processes.Count} running TIA Portal instance(s). Attaching to Process ID {processes[0].Id}...");
-                    Console.ResetColor();
-                    _tiaPortalInstance = processes[0].Attach();
-                    if (_tiaPortalInstance.Projects.Count > 0)
+                    foreach (var proc in processes)
                     {
-                        _activeProject = _tiaPortalInstance.Projects[0];
-                        Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine($"[+] Successfully attached to active project: {_activeProject.Name}");
-                        Console.WriteLine($"    Path: {_activeProject.Path.FullName}");
-                        Console.ResetColor();
+                        Console.WriteLine($"[*] Checking TIA Portal Process ID {proc.Id}...");
+                        var inst = proc.Attach();
+                        if (inst.Projects.Count > 0)
+                        {
+                            _tiaPortalInstance = inst;
+                            _activeProject = inst.Projects[0];
+                            Console.ForegroundColor = ConsoleColor.Green;
+                            Console.WriteLine($"[+] Attached to Process ID {proc.Id} with active project: {_activeProject.Name}");
+                            Console.WriteLine($"    Path: {_activeProject.Path.FullName}");
+                            Console.ResetColor();
+                            break;
+                        }
+                    }
+                    if (_tiaPortalInstance == null)
+                    {
+                        _tiaPortalInstance = processes[0].Attach();
+                        Console.WriteLine("[!] TIA Portal is open, but no project is currently loaded in any instance.");
+                    }
+                }
+                else if (!string.IsNullOrEmpty(targetBackupPath) && File.Exists(targetBackupPath))
+                {
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine($"[*] Starting TIA Portal V20 instance and opening backup: {targetBackupPath}...");
+                    Console.ResetColor();
+                    _tiaPortalInstance = new TiaPortal(TiaPortalMode.WithUserInterface);
+                    if (targetBackupPath.EndsWith(".zap20", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var targetDir = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(targetBackupPath), Path.GetFileNameWithoutExtension(targetBackupPath)));
+                        _activeProject = _tiaPortalInstance.Projects.Retrieve(new FileInfo(targetBackupPath), targetDir);
                     }
                     else
                     {
-                        Console.WriteLine("[!] TIA Portal is open, but no project is currently loaded.");
+                        _activeProject = _tiaPortalInstance.Projects.Open(new FileInfo(targetBackupPath));
                     }
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine($"[+] Project loaded successfully: {_activeProject.Name}");
+                    Console.ResetColor();
                 }
                 else
                 {
@@ -187,11 +222,19 @@ namespace TIA_Antigravity_Bridge
                 if (_tiaPortalInstance == null || _activeProject == null)
                 {
                     var processes = TiaPortal.GetProcesses();
-                    if (processes.Count > 0)
+                    foreach (var proc in processes)
+                    {
+                        var inst = proc.Attach();
+                        if (inst.Projects.Count > 0)
+                        {
+                            _tiaPortalInstance = inst;
+                            _activeProject = inst.Projects[0];
+                            break;
+                        }
+                    }
+                    if (_tiaPortalInstance == null && processes.Count > 0)
                     {
                         _tiaPortalInstance = processes[0].Attach();
-                        if (_tiaPortalInstance.Projects.Count > 0)
-                            _activeProject = _tiaPortalInstance.Projects[0];
                     }
                 }
 
@@ -204,6 +247,33 @@ namespace TIA_Antigravity_Bridge
                         projectName = _activeProject != null ? _activeProject.Name : "None",
                         projectPath = _activeProject != null ? _activeProject.Path.FullName : ""
                     };
+                }
+                else if (path == "/export-screens")
+                {
+                    if (_activeProject == null)
+                    {
+                        responseObj = new { error = "No active TIA Portal project loaded." };
+                    }
+                    else
+                    {
+                        string outDir = @"c:\Users\SDS\Siemens-VisionCraft-IIoT\ALL_SCREENS_XML";
+                        Directory.CreateDirectory(outDir);
+                        var exported = new List<string>();
+                        var errors = new List<string>();
+
+                        foreach (var device in _activeProject.Devices)
+                        {
+                            foreach (var item in device.DeviceItems)
+                            {
+                                var swContainer = item.GetService<SoftwareContainer>();
+                                if (swContainer != null && swContainer.Software is Siemens.Engineering.Hmi.HmiTarget hmi)
+                                {
+                                    ExportHmiFolder(hmi.ScreenFolder, outDir, exported, errors);
+                                }
+                            }
+                        }
+                        responseObj = new { success = true, exportedCount = exported.Count, errorCount = errors.Count, exported, errors };
+                    }
                 }
                 else if (path == "/blocks")
                 {
@@ -301,6 +371,52 @@ namespace TIA_Antigravity_Bridge
             res.ContentLength64 = buffer.Length;
             res.OutputStream.Write(buffer, 0, buffer.Length);
             res.Close();
+        }
+
+        static void InspectAndExportDeviceItems(DeviceItemComposition items, string outDir, List<string> exported, List<string> errors)
+        {
+            foreach (var item in items)
+            {
+                var swContainer = item.GetService<SoftwareContainer>();
+                if (swContainer != null && swContainer.Software != null)
+                {
+                    Console.WriteLine("[DEBUG] Found SoftwareContainer on: " + item.Name + " => " + swContainer.Software.GetType().FullName);
+                    if (swContainer.Software is Siemens.Engineering.Hmi.HmiTarget hmi)
+                    {
+                        ExportHmiFolder(hmi.ScreenFolder, outDir, exported, errors);
+                    }
+                    else
+                    {
+                        // Check if it has a ScreenFolder or Screens property via reflection
+                        var prop = swContainer.Software.GetType().GetProperty("ScreenFolder") ?? swContainer.Software.GetType().GetProperty("Screens");
+                        if (prop != null)
+                        {
+                            Console.WriteLine("[DEBUG] Found Screen property: " + prop.Name);
+                        }
+                    }
+                }
+                InspectAndExportDeviceItems(item.DeviceItems, outDir, exported, errors);
+            }
+        }
+        static void ExportHmiFolder(Siemens.Engineering.Hmi.Screen.ScreenFolder folder, string outDir, List<string> exported, List<string> errors)
+        {
+            foreach (var screen in folder.Screens)
+            {
+                try
+                {
+                    var file = new FileInfo(Path.Combine(outDir, screen.Name + ".xml"));
+                    screen.Export(file, ExportOptions.WithDefaults);
+                    exported.Add(screen.Name);
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(screen.Name + ": " + ex.Message);
+                }
+            }
+            foreach (var sub in folder.Folders)
+            {
+                ExportHmiFolder(sub, outDir, exported, errors);
+            }
         }
     }
 }

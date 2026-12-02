@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function Valve8PosComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1317px', height: '673px', minHeight: '673px' }}>
@@ -90,11 +115,12 @@ function Valve8PosComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '642px', top: '304px', width: '635px', height: '25px' }}>
         <span className="truncate font-sans">Time monitoring expired, position Home not left</span>
       </div>
-      {/* Header Selector: Title_ScreenOverview_X390_Y2 */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '687px', top: '5px', width: '144px', height: '30px' }}>
-        <span className="truncate tracking-wide">Valve1To8Pos</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: Title_ScreenOverview_X390_Y2 */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('Valve1To8Pos', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '687px', top: '5px', width: '144px', height: '30px' }}>
+        <option value="Valve1To8Pos">Valve1To8Pos</option>
+        <option value="Valve9To16Pos">Valve9To16Pos</option>
+        <option value="Valve17To24Pos">Valve17To24Pos</option>
+      </select>
       {/* Diagnostic Row: OBJECT_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '2px', top: '330px', width: '635px', height: '25px' }}>
         <span className="truncate font-sans">Hardware OK</span>
@@ -118,7 +144,7 @@ function Valve8PosComponent() {
         <span className="truncate">Alarms</span>
       </div>
       {/* Action Button: Tec-Unit-Diag_Legend */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1184px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1184px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Diagnostic Row: OBJECT_7 */}
@@ -297,21 +323,25 @@ function Valve8PosComponent() {
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '107px', top: '471px', width: '50px', height: '21px' }}>
         <img src="/tia_graphics/SICAR_Zylinder_60x112.png" alt="Text_Cylinder_16" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
-      {/* Header Selector: Title_ScreenOverview_X390_Y2_1 */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '511px', top: '5px', width: '162px', height: '30px' }}>
-        <span className="truncate tracking-wide">SelectJGValve</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: Title_ScreenOverview_X390_Y2_1 */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '511px', top: '5px', width: '162px', height: '30px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Header Label: Textfield_Overview_State_1 */}
       <div className="absolute bg-[#E2F0E5] text-[#15803d] border border-[#15803d] font-bold text-xs rounded-sm shadow-sm flex items-center justify-center px-1.5 z-20" style={{ left: '284px', top: '32px', width: '100px', height: '25px' }}>
         <span className="truncate">State</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default Valve8PosComponent;

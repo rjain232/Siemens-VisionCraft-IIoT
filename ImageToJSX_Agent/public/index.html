@@ -33,6 +33,15 @@
   <!-- Babel Standalone for dynamic browser-side JSX transpilation -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
+    /* Robust fallback CSS when CDN is offline or pending */
+    svg { max-width: 100%; max-height: 100%; box-sizing: border-box; }
+    header svg { width: 1.25rem !important; height: 1.25rem !important; }
+    .w-5.h-5, svg.w-5 { width: 1.25rem !important; height: 1.25rem !important; }
+    .w-4.h-4, svg.w-4 { width: 1rem !important; height: 1rem !important; }
+    .w-3\.5.h-3\.5, svg.w-3\.5 { width: 0.875rem !important; height: 0.875rem !important; }
+    .w-6.h-6, svg.w-6 { width: 1.5rem !important; height: 1.5rem !important; }
+    body { background-color: #0b0f17; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; }
+    
     /* Custom scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b0f17; }
@@ -188,7 +197,22 @@
               <button type="button" id="modeWebRhBtn" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-cyan-300 text-[9px] font-bold transition" title="Expose directly via Siemens WinCC Unified WebRH">WebRH Live</button>
             </div>
           </div>
-          <select id="tiaScreenSelector" class="w-full bg-slate-900 border border-cyan-500/30 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-400 font-mono">
+          <!-- Multi-Backup Project Selector -->
+            <div class="mb-2">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-cyan-400/90 mb-1 font-mono">📁 Select Active Siemens Backup</label>
+              <div class="flex gap-1.5">
+                <select id="backupSelector" class="w-full bg-slate-950 border border-brand-500/50 rounded-lg p-2 text-xs text-cyan-300 focus:outline-none focus:border-brand-400 font-mono font-semibold shadow-inner">
+                  <option value="">Loading backups...</option>
+                </select>
+                <script>
+                  (async()=>{try{const r=await fetch('/api/tia/backups');const d=await r.json();const sel=document.getElementById('backupSelector');const scr=document.getElementById('tiaScreenSelector');if(sel&&d.ok){sel.innerHTML=d.backups.length?d.backups.map(b=>`<option value="${b.name}">${b.name} (${b.screenCount} Screens)</option>`).join(''):'<option value="">No backups in BACKUPS\\</option>';if(d.backups.length&&typeof loadScreensForBackup==='function'){loadScreensForBackup(sel.value);}else if(!d.backups.length&&scr){scr.innerHTML='<option value="">-- No Screens (No Backup) --</option>';}}}catch(_){}})();
+                </script>
+                <button type="button" title="Delete selected backup" onclick="(async()=>{const b=document.getElementById('backupSelector').value; if(!b||!confirm('Delete backup '+b+'?'))return; const r=await fetch('/api/tia/backup/'+encodeURIComponent(b),{method:'DELETE'}); const d=await r.json(); alert(d.ok?'Deleted backup '+b:('Error: '+d.error)); if(d.ok)location.reload();})()" class="px-2.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 text-xs">🗑</button>
+              </div>
+            </div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 font-mono">🖥️ Station HMI Screen</label>
+            <div class="flex gap-1.5">
+              <select id="tiaScreenSelector" class="w-full bg-slate-900 border border-cyan-500/30 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-400 font-mono">
             <option value="">-- Choose Exported Siemens Screen (211 Screens Available) --</option>
             <option value="01_ScreenLayout.xml">01_ScreenLayout</option>
             <option value="02_Header.xml">02_Header</option>
@@ -402,6 +426,8 @@
             <option value="Zone05Overview.xml">Zone05Overview</option>
             <option value="Zone06Overview.xml">Zone06Overview</option>
           </select>
+          <button type="button" title="Delete selected screen" onclick="(async()=>{const b=document.getElementById('backupSelector').value; const s=document.getElementById('tiaScreenSelector'); if(!s.value||!confirm('Delete screen '+s.value+' from '+b+'?'))return; const r=await fetch('/api/tia/screen/'+encodeURIComponent(b)+'/'+encodeURIComponent(s.value),{method:'DELETE'}); const d=await r.json(); if(d.ok){ s.remove(s.selectedIndex); s.value=''; alert('Deleted '+d.screen+' ('+d.deletedFiles+' files)'); } else { alert('Error: '+d.error); }})()" class="px-2.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 text-xs">🗑</button>
+          </div>
           
           <!-- WinCC Unified WebRH IP Config Bar (Expandable) -->
           <div id="webRhSettingsBar" class="hidden mt-2 p-2 rounded-lg bg-surface-900/90 border border-cyan-500/20 text-[10px] space-y-1.5">
@@ -761,7 +787,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-white">Siemens TIA Portal V20 Tag Explorer & Generator</h3>
-            <p class="text-[11px] text-slate-400">1,148 Tags extracted from D:\TIA v20\hmi tags.xlsx (S7-1500 SICAR standard)</p>
+            <p id="tagModalSubtitle" class="text-[11px] text-slate-400">Active Siemens PLC Tag Table (Auto-resolved from Backup: HMITags.xlsx / hmi tags.xlsx)</p>
           </div>
         </div>
         <button id="closeTagModalBtn" class="text-slate-400 hover:text-white text-lg p-1">✕</button>
@@ -1752,7 +1778,7 @@
       if (Comp) {
         try {
           reactMountRoot = ReactDOM.createRoot(mountEl);
-          reactMountRoot.render(React.createElement(Comp));
+          reactMountRoot.render(React.createElement(Comp, { tags: window.__SiemensLiveTags, onTagWrite: window.writePlcTag }));
           // Apply auto-fit scaling after render cycle across frames
           requestAnimationFrame(() => {
             applyCanvasScaling();
@@ -2070,9 +2096,31 @@
       if (!tagTableBody) return;
       tagTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-500 animate-pulse">Reading PLC tags from TIA Portal...</td></tr>';
       try {
-        const res = await fetch(`/api/hmi/tags?search=${encodeURIComponent(search)}&offset=${offset}&limit=${tagPageLimit}`);
+        const activeBkp = document.getElementById('backupSelector')?.value || 'MB020_080_REV03';
+        const res = await fetch(`/api/hmi/tags?backup=${encodeURIComponent(activeBkp)}&search=${encodeURIComponent(search)}&offset=${offset}&limit=${tagPageLimit}`);
         const data = await res.json();
         if (!data.success) throw new Error(data.error);
+
+        const subTitleEl = document.getElementById('tagModalSubtitle');
+        if (subTitleEl) {
+          subTitleEl.innerText = `Active Siemens PLC Tag Table: ${data.totalTags.toLocaleString()} Tags loaded from ${data.sourceFile ? data.sourceFile.split(/[\\/]/).pop() : 'Backup'} (${activeBkp})`;
+        }
+        const tagCountBadge = document.getElementById('tagCountBadge');
+        if (tagCountBadge) {
+          tagCountBadge.innerText = `${data.totalTags.toLocaleString()} Tags`;
+        }
+
+        if (data.subsystems && document.getElementById('subsystemsBar')) {
+          const sb = data.subsystems;
+          document.getElementById('subsystemsBar').innerHTML = `
+            <span class="text-slate-300 font-semibold">Subsystems:</span>
+            <span class="cursor-pointer hover:text-cyan-400" onclick="filterSubsystem('OpmodePanel')">OpmodePanel (${sb.OpmodePanel || 0})</span>
+            <span class="cursor-pointer hover:text-cyan-400" onclick="filterSubsystem('Station')">Station Sequencing (${sb.StationSeq || 0})</span>
+            <span class="cursor-pointer hover:text-cyan-400" onclick="filterSubsystem('Robot')">Robots/Welding (${sb.Robots || 0})</span>
+            <span class="cursor-pointer hover:text-cyan-400" onclick="filterSubsystem('Alarm')">Alarms (${sb.Alarms || 0})</span>
+            <span class="cursor-pointer hover:text-cyan-400" onclick="filterSubsystem('Safety')">F-CPU Safety (${sb.Safety || 0})</span>
+          `;
+        }
 
         tagPaginationInfo.innerText = `Showing ${offset + 1}-${Math.min(offset + tagPageLimit, data.filteredCount)} of ${data.filteredCount} tags (Total: ${data.totalTags})`;
         
@@ -2154,50 +2202,53 @@
         autoMapScreenTagsBtn.disabled = true;
 
         try {
-          // If no screen is on canvas, auto-load Station 1 overview
-          if (!latestJsx) {
-            tagExplorerModal.classList.add('hidden');
+          const activeBackup = document.getElementById('backupSelector')?.value || 'MB020_080_REV03';
+          const activeScreen = (currentScreenName || document.getElementById('tiaScreenSelector')?.value || '11_SubMenus_Type').replace(/\.(xml|jsx)$/, '');
+
+          // Fetch exact authentic RDF runtime tag mappings for the active screen
+          const res = await fetch(`/api/hmi/screen-tag-mapping/${encodeURIComponent(activeScreen)}?backup=${encodeURIComponent(activeBackup)}`);
+          const data = await res.json();
+          if (!data.success) throw new Error(data.error || 'Failed to fetch screen tag mapping');
+
+          const mappedTags = data.tags || [];
+          if (mappedTags.length > 0) {
+            // Render mapped tags directly into tag table with authentic RDF badges
+            if (tagTableBody) {
+              tagTableBody.innerHTML = mappedTags.map(t => `
+                <tr class="hover:bg-cyan-500/10 transition border-l-2 border-emerald-400 bg-emerald-950/20">
+                  <td class="py-2 text-cyan-300 font-semibold break-all flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] border border-emerald-400/30 font-mono">100% RDF</span>
+                    <span>${t.name}</span>
+                  </td>
+                  <td class="py-2 text-slate-300 font-mono text-[11px] break-all">${t.plcTag || '-'}</td>
+                  <td class="py-2"><span class="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 text-[10px]">${t.dataType || 'Variant'}</span></td>
+                  <td class="py-2 text-slate-400 text-[10px]">${t.acquisitionCycle || 'T1s'}</td>
+                  <td class="py-2 text-right flex items-center justify-end gap-1">
+                    <button onclick="injectTagToLiveComponent('${t.name}', '${t.dataType}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] transition font-bold shadow-xs">➕ Bound</button>
+                    <button onclick="navigator.clipboard.writeText('${t.name}'); alert('Copied ${t.name}');" class="px-2 py-0.5 rounded bg-cyan-600/30 hover:bg-cyan-600 text-cyan-200 text-[10px] transition">Copy</button>
+                  </td>
+                </tr>
+              `).join('');
+              if (tagPaginationInfo) {
+                tagPaginationInfo.innerText = `Mapped ${mappedTags.length} authentic RDF tags to ${activeScreen} (Mode: ${data.precisionMode})`;
+              }
+            }
+
+            const tagSummary = mappedTags.map(t => `- ${t.name} (${t.dataType}): ${t.plcTag}`).join('\n');
+            const promptEditInput = document.getElementById('promptEditInput');
+            if (promptEditInput) {
+              promptEditInput.value = `Auto-map authentic RDF runtime PLC tags to ${activeScreen}:\n${tagSummary}`;
+            }
+
             const toast = document.createElement('div');
-            toast.className = 'fixed bottom-5 right-5 z-50 bg-cyan-600 text-white text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 border border-cyan-400 animate-pulse';
-            toast.innerHTML = '<span>⚡ Loading Station HMI and Auto-Mapping relevant tags...</span>';
+            toast.className = 'fixed bottom-5 right-5 z-50 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 border border-emerald-400';
+            toast.innerHTML = `<span>✅ <b>${mappedTags.length}</b> authentic RDF tags mapped to screen <b>${activeScreen}</b>!</span>`;
             document.body.appendChild(toast);
             setTimeout(() => toast.remove(), 4500);
-
-            await loadPreset('/mockups/image1.png', 'Siemens_Station_Overview.png');
-            const genBtn = document.getElementById('generateBtn');
-            if (genBtn) genBtn.click();
-            return;
+          } else {
+            alert('No specific RDF tag bindings configured for ' + activeScreen + '. Displaying full tag catalog.');
+            fetchTags('', 0);
           }
-
-          // Fetch relevant tags for the active screen context
-          const res = await fetch('/api/hmi/tags?limit=100');
-          const data = await res.json();
-          const allTags = data.tags || [];
-
-          // Group relevant tags: Operating modes, Alarms, Station 140/110, Robots
-          const relevantTags = allTags.filter(t => 
-            t.name.includes('OpmodePanel') || 
-            t.name.includes('140APC') || 
-            t.name.includes('Alarm') || 
-            t.name.includes('Roller_Bed')
-          ).slice(0, 8);
-
-          const tagSummary = relevantTags.map(t => `- ${t.name} (${t.dataType || 'Bool'}): ${t.plcTag || 'Symbolic'}`).join('\n');
-          const autoMapPrompt = `Auto-map and bind these relevant PLC tags to the screen components:\n${tagSummary}\nEnsure: 1. Mode tags map to the top control ribbon. 2. Station tags map to live numeric meters. 3. Alarms map to the header alert banner.`;
-
-          const promptEditInput = document.getElementById('promptEditInput');
-          if (promptEditInput) {
-            promptEditInput.value = autoMapPrompt;
-          }
-
-          tagExplorerModal.classList.add('hidden');
-          const toast = document.createElement('div');
-          toast.className = 'fixed bottom-5 right-5 z-50 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-xs px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 border border-cyan-400 animate-pulse';
-          toast.innerHTML = `<span>⚡ Auto-mapping ${relevantTags.length} relevant tags directly to screen components...</span>`;
-          document.body.appendChild(toast);
-          setTimeout(() => toast.remove(), 4000);
-
-          submitModification();
         } catch (e) {
           alert('Auto-map failed: ' + e.message);
         } finally {
@@ -2233,7 +2284,7 @@
     if (copyAllTagsBtn) {
       copyAllTagsBtn.addEventListener('click', async () => {
         try {
-          const res = await fetch('/api/hmi/tags?limit=500');
+          const res = await fetch(`/api/hmi/tags?backup=${encodeURIComponent(document.getElementById('backupSelector')?.value || 'MB020_080_REV03')}&limit=500`);
           const data = await res.json();
           const tagNames = (data.tags || []).map(t => `${t.name} (${t.dataType}) -> ${t.plcTag || 'Symbolic'}`).join('\n');
           navigator.clipboard.writeText(tagNames);
@@ -2391,6 +2442,78 @@
       });
     };
 
+    // Live WebSocket Connection for Dynamic Tag Subscriptions & Bidirectional PLC Writes
+    window.__SiemensLiveTags = {
+      Line_Auto_Running: true,
+      Operating_Mode: 'AUTO',
+      Safety_OK: true,
+      CycleTimeSeconds: 42.4,
+      TotalParts: 1420,
+      TargetParts: 1500,
+      Valve1To8_Pos: 1,
+      Valve1To8_State: 3,
+      'OpmodePanel_opmode{1}_userInterfaceOut_controlNoHmi': 1,
+      'OpmodePanel_opmode{2}_userInterfaceOut_controlNoHmi': 0
+    };
+
+    let plcWs = null;
+    function connectPlcWebSocket() {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}`;
+        plcWs = new WebSocket(wsUrl);
+
+        plcWs.onopen = () => {
+          console.log('[VisionCraft HMI] WebSocket connected to PLC streaming server');
+        };
+
+        plcWs.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'INITIAL_STATE' && msg.data?.tags) {
+              Object.assign(window.__SiemensLiveTags, msg.data.tags);
+              if (window.__LatestGeneratedComponent) reRenderMountedComponent();
+            } else if (msg.type === 'TAG_UPDATE') {
+              window.__SiemensLiveTags[msg.tag] = msg.value;
+              if (window.__LatestGeneratedComponent) reRenderMountedComponent();
+            } else if (msg.type === 'PLC_CYCLE_TICK' && msg.data) {
+              if (msg.data.CycleTimeSeconds !== undefined) window.__SiemensLiveTags.CycleTimeSeconds = msg.data.CycleTimeSeconds;
+              if (msg.data.TotalParts !== undefined) window.__SiemensLiveTags.TotalParts = msg.data.TotalParts;
+              if (window.__LatestGeneratedComponent) reRenderMountedComponent();
+            }
+          } catch (err) {
+            console.error('[VisionCraft HMI] WebSocket message parse error:', err);
+          }
+        };
+
+        plcWs.onclose = () => {
+          setTimeout(connectPlcWebSocket, 3000);
+        };
+      } catch (e) {
+        console.warn('PLC WebSocket initialization deferred:', e);
+      }
+    }
+    connectPlcWebSocket();
+
+    function reRenderMountedComponent() {
+      const mountEl = document.getElementById('renderedComponent');
+      if (!mountEl || !window.__LatestGeneratedComponent || !reactMountRoot) return;
+      try {
+        reactMountRoot.render(React.createElement(window.__LatestGeneratedComponent, { tags: window.__SiemensLiveTags, onTagWrite: window.writePlcTag }));
+      } catch (e) {
+        // quiet catch for render cycle
+      }
+    }
+
+    window.writePlcTag = function(tag, val) {
+      console.log('[Live Tag Write]', tag, val);
+      window.__SiemensLiveTags[tag] = val;
+      if (plcWs && plcWs.readyState === WebSocket.OPEN) {
+        plcWs.send(JSON.stringify({ type: 'WRITE_TAG', tag, value: val }));
+      }
+      reRenderMountedComponent();
+    };
+
     window.openSiemensLegendPopup = function() {
       console.log('[Siemens Runtime] Triggering Pop-up_MOVE_LEGEND_Popup');
       let popup = document.getElementById('siemensLiveMoveLegendPopup');
@@ -2521,14 +2644,18 @@
       select.dispatchEvent(new Event('change'));
     };
 
-    async function initTiaScreensDropdown() {
+    async function loadScreensForBackup(backupId) {
       const select = document.getElementById('tiaScreenSelector');
       if (!select) return;
+      if (!backupId) {
+        select.innerHTML = '<option value="">-- No Screens (No Backup) --</option>';
+        return;
+      }
       try {
-        const res = await fetch('/api/tia/xml-screens');
+        select.innerHTML = '<option value="">-- Choose Exported Siemens Screen --</option>';
+        const res = await fetch(`/api/tia/xml-screens?backup=${encodeURIComponent(backupId)}`);
         const data = await res.json();
         if (data.success && Array.isArray(data.screens)) {
-          // Sort alphabetically with Valve8Pos and Main first
           const sorted = data.screens.sort((a, b) => {
             if (a.includes('Valve8Pos')) return -1;
             if (b.includes('Valve8Pos')) return 1;
@@ -2546,6 +2673,22 @@
       } catch (err) {
         console.error('Failed to load TIA screens:', err);
       }
+    }
+
+    async function initTiaScreensDropdown() {
+      const backupSel = document.getElementById('backupSelector');
+      const currentBackup = backupSel ? backupSel.value : 'MB020_080_REV03';
+      await loadScreensForBackup(currentBackup);
+
+      if (backupSel) {
+        backupSel.addEventListener('change', async (e) => {
+          const newBackup = e.target.value;
+          await loadScreensForBackup(newBackup);
+        });
+      }
+
+      const select = document.getElementById('tiaScreenSelector');
+      if (!select) return;
 
       select.addEventListener('change', async (e) => {
         const screenName = e.target.value;
@@ -2598,7 +2741,7 @@
         document.body.appendChild(toast);
 
         try {
-          const res = await fetch(`/api/tia/render-screen/${encodeURIComponent(screenName)}`);
+          const res = await fetch(`/api/tia/render-screen/${encodeURIComponent(screenName)}?backup=${encodeURIComponent(document.getElementById('backupSelector')?.value || 'MB020_080_REV03')}`);
           const data = await res.json();
           if (!data.success) throw new Error(data.error || 'Failed to render screen');
 

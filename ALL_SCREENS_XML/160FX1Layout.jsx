@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function Screen_160FX1LayoutComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1316px', height: '706px', minHeight: '706px' }}>
@@ -13,48 +38,48 @@ function Screen_160FX1LayoutComponent() {
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '64px', width: '100%' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '279px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '279px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 2</span>
       </button>
       {/* Diagnostic Row: 文本域_3 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1107px', top: '71px', width: '139px', height: '22px' }}>
-        <span className="truncate font-sans">Signal #3</span>
+        <span className="truncate font-sans">ST160 Part Present Sensor [B3]</span>
       </div>
       {/* Diagnostic Row: 文本域_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1107px', top: '160px', width: '156px', height: '23px' }}>
-        <span className="truncate font-sans">Signal #1</span>
+        <span className="truncate font-sans">ST160 Home Pos Sensor [E1.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_2 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1107px', top: '246px', width: '135px', height: '23px' }}>
-        <span className="truncate font-sans">Signal #2</span>
+        <span className="truncate font-sans">ST160 Home Pos Sensor [E2.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_22 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1124px', top: '402px', width: '104px', height: '23px' }}>
-        <span className="truncate font-sans">Signal #22</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #22</span>
       </div>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '95px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '95px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 1</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '187px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '187px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 3</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_4 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '997px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_4')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '997px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 4</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_5 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '902px', top: '1px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_5')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '902px', top: '1px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 5</span>
       </button>
       {/* Diagnostic Row: 文本域_5 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-1px', top: '82px', width: '120px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #5</span>
+        <span className="truncate font-sans">ST160 Home Pos Sensor [E5.0]</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_1 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '384px', top: '5px', width: '510px', height: '57px' }}>
@@ -62,7 +87,7 @@ function Screen_160FX1LayoutComponent() {
       </div>
       {/* Diagnostic Row: 文本域_27 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-1px', top: '126px', width: '120px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #27</span>
+        <span className="truncate font-sans">ST160 Work Pos Sensor [A27.0]</span>
       </div>
       {/* Siemens Graphic View: Graphic view_1 */}
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '19px', top: '230px', width: '860px', height: '259px' }}>
@@ -110,55 +135,55 @@ function Screen_160FX1LayoutComponent() {
       </svg>
       {/* Diagnostic Row: 文本域_6 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '11px', top: '477px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #6</span>
+        <span className="truncate font-sans">ST160 Work Pos Sensor [A6.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_7 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '168px', top: '516px', width: '100px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #7</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #7</span>
       </div>
       {/* Diagnostic Row: 文本域_8 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '321px', top: '510px', width: '100px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #8</span>
+        <span className="truncate font-sans">ST160 Part Present Sensor [B8]</span>
       </div>
       {/* Diagnostic Row: 文本域_9 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '455px', top: '517px', width: '100px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #9</span>
+        <span className="truncate font-sans">ST160 Part Present Sensor [B9]</span>
       </div>
       {/* Diagnostic Row: 文本域_10 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '565px', top: '533px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #10</span>
+        <span className="truncate font-sans">ST160 Home Pos Sensor [E10.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_12 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '921px', top: '359px', width: '100px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #12</span>
+        <span className="truncate font-sans">ST160 Work Pos Sensor [A12.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_13 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '502px', top: '110px', width: '140px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #13</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #13</span>
       </div>
       {/* Diagnostic Row: 文本域_15 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '921px', top: '192px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #15</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #15</span>
       </div>
       {/* Diagnostic Row: 文本域_17 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '18px', top: '170px', width: '100px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #17</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #17</span>
       </div>
       {/* Diagnostic Row: 文本域_18 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '652px', top: '176px', width: '100px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #18</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #18</span>
       </div>
       {/* Diagnostic Row: 文本域_20 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '766px', top: '130px', width: '140px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #20</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #20</span>
       </div>
       {/* Diagnostic Row: 文本域_21 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '128px', top: '98px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #21</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #21</span>
       </div>
       {/* Diagnostic Row: 文本域_23 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '281px', top: '98px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #23</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #23</span>
       </div>
       {/* Diagonal Trace: Line_11 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '347px', top: '179px', width: '75px', height: '122px' }}>
@@ -178,11 +203,11 @@ function Screen_160FX1LayoutComponent() {
       </svg>
       {/* Diagnostic Row: 文本域_26 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '907px', top: '533px', width: '140px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #26</span>
+        <span className="truncate font-sans">ST160 Sensor Channel #26</span>
       </div>
       {/* Diagnostic Row: 文本域_4 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '753px', top: '526px', width: '140px', height: '20px' }}>
-        <span className="truncate font-sans">Signal #4</span>
+        <span className="truncate font-sans">ST160 Work Pos Sensor [A4.0]</span>
       </div>
       {/* Diagonal Trace: Line_3 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '753px', top: '409px', width: '37px', height: '112px' }}>
@@ -191,189 +216,189 @@ function Screen_160FX1LayoutComponent() {
       {/* Siemens Faceplate Modular Container: Faceplate container_5 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '36px', top: '189px', width: '59px', height: '45px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #5</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Safety Interlock Guard (S2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #5]</span>
+          <span className="truncate">[ST160 Safety Interlock Guard (S2)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_10 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '502px', top: '131px', width: '153px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #10</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #10</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #10]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #10]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_1 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '670px', top: '197px', width: '59px', height: '45px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #1</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Primary Drive Unit (M1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #1]</span>
+          <span className="truncate">[ST160 Primary Drive Unit (M1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_7 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '761px', top: '151px', width: '148px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #7</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #7</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #7]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #7]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_6 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '921px', top: '233px', width: '149px', height: '54px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #6</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #6</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #6]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #6]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_4 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '941px', top: '399px', width: '59px', height: '45px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #4</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Part Seating Sensor (S1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #4]</span>
+          <span className="truncate">[ST160 Part Seating Sensor (S1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_15 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '907px', top: '573px', width: '149px', height: '54px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #15</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #15</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #15]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #15]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_9 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '753px', top: '547px', width: '148px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #9</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #9</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #9]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #9]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_20 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '565px', top: '573px', width: '150px', height: '51px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #20</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #20</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #20]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #20]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_4 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '477px', top: '540px', width: '56px', height: '46px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #4</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Part Seating Sensor (S1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #4]</span>
+          <span className="truncate">[ST160 Part Seating Sensor (S1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '187px', top: '539px', width: '61px', height: '45px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Work Clamping Cylinder (Y1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[ST160 Work Clamping Cylinder (Y1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_5 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '11px', top: '518px', width: '143px', height: '50px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #5</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Safety Interlock Guard (S2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #5]</span>
+          <span className="truncate">[FP: ST160 Safety Interlock Guard (S2)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_3 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '341px', top: '550px', width: '59px', height: '45px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #3</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Home Retract Cylinder (Y2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #3]</span>
+          <span className="truncate">[ST160 Home Retract Cylinder (Y2)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: LSicar_Valve8Pos_LeftHomeRightWork_WithPB_5 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1099px', top: '95px', width: '160px', height: '53px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos PB</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos Manifold #5</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Valve 8-Pos PB]</span>
+          <span className="truncate">[FP: Valve 8-Pos Manifold #5]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: LSicar_Valve8Pos_LeftHomeRightWork_WithPB_1 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1099px', top: '183px', width: '160px', height: '53px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos PB</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos Manifold #1</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Valve 8-Pos PB]</span>
+          <span className="truncate">[FP: Valve 8-Pos Manifold #1]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: LSicar_Valve8Pos_LeftHomeRightWork_WithPB_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1099px', top: '269px', width: '160px', height: '53px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos PB</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">Valve 8-Pos Manifold #2</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Valve 8-Pos PB]</span>
+          <span className="truncate">[FP: Valve 8-Pos Manifold #2]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_22 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1061px', top: '435px', width: '96px', height: '32px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #22</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #22</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_23 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1171px', top: '435px', width: '96px', height: '32px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #23</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #23</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
       </div>
       {/* Action Button: Move_Legend */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1182px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1182px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Siemens Faceplate Modular Container: 面板容器_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1090px', top: '4px', width: '88px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST160 Work Clamping Cylinder (Y1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[ST160 Work Clamping Cylinder (Y1)]</span>
         </div>
       </div>
       {/* Siemens Graphic View: OPMode1_Blocked */}
@@ -385,35 +410,37 @@ function Screen_160FX1LayoutComponent() {
         <img src="/tia_graphics/SICAR_Model.png" alt="OPMode4_Foreground_Blocked" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
       {/* Action Button: Button_Back_3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '122px', top: '606px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '122px', top: '606px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Action Button: Button_Back_2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '8px', top: '606px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '8px', top: '606px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Siemens Faceplate Modular Container: 面板容器_11 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '282px', top: '137px', width: '150px', height: '51px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #11</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #11</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #11]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #11]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_8 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '130px', top: '139px', width: '144px', height: '51px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #8</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST160 Station Actuator #8</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #8]</span>
+          <span className="truncate">[FP: ST160 Station Actuator #8]</span>
         </div>
+      </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
       </div>
     </div>
   );
 }
-
-export default Screen_160FX1LayoutComponent;

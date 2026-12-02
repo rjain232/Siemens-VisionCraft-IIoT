@@ -1,0 +1,90 @@
+function OP04PopupPRBHomeComponent() {
+  const [activeTab, setActiveTab] = useState('main');
+  const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+
+  return (
+    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '365px', height: '221px', minHeight: '221px' }}>
+      {/* Siemens TIA Portal Engineering Background */}
+      <div className="absolute inset-0 bg-[#CED3D7]" />
+      <div className="absolute inset-0 bg-[radial-gradient(#9CAFB7_1.2px,transparent_1.2px)] bg-[size:16px_16px] opacity-70 pointer-events-none" />
+
+      {/* Action Button: Cancel Mode */}
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Cancel Mode')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '195px', top: '3px', width: '76px', height: '42px' }}>
+        <span className="truncate w-full text-center">Cancel Mode</span>
+      </button>
+      {/* Group Container Rectangle: Rectangle TG1 */}
+      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '4px', top: '52px', width: '265px', height: '29px' }} />
+      {/* Header Label: Textfeld_1 */}
+      <div className="absolute bg-transparent text-[#262221] font-medium text-[9px] flex items-center justify-center px-1.5 z-20" style={{ left: '11px', top: '57px', width: '21px', height: '20px' }}>
+        <span className="truncate">Textfeld 1</span>
+      </div>
+      {/* Header Label: Textfeld_2 */}
+      <div className="absolute bg-transparent text-[#262221] font-medium text-[9px] flex items-center justify-center px-1.5 z-20" style={{ left: '50px', top: '56px', width: '245px', height: '20px' }}>
+        <span className="truncate">Textfeld 2</span>
+      </div>
+      {/* Group Container Rectangle: Rectangle TG1_1 */}
+      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '4px', top: '84px', width: '265px', height: '29px' }} />
+      {/* Diagnostic Row: Textfeld_5 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '11px', top: '89px', width: '21px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 5</span>
+      </div>
+      {/* Group Container Rectangle: Rectangle TG1_3 */}
+      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '4px', top: '117px', width: '265px', height: '29px' }} />
+      {/* Diagnostic Row: Textfeld_18 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '11px', top: '121px', width: '21px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 18</span>
+      </div>
+      {/* Diagnostic Row: Textfeld_3 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '50px', top: '88px', width: '245px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 3</span>
+      </div>
+      {/* Diagnostic Row: Textfeld_9 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '47px', top: '121px', width: '275px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 9</span>
+      </div>
+      {/* Group Container Rectangle: Rectangle TG1_6 */}
+      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '3px', top: '149px', width: '265px', height: '29px' }} />
+      {/* Diagnostic Row: Textfeld_16 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '11px', top: '154px', width: '21px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 16</span>
+      </div>
+      {/* Diagnostic Row: Textfeld_13 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[9px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '50px', top: '152px', width: '275px', height: '20px' }}>
+        <span className="truncate font-sans">Textfeld 13</span>
+      </div>
+      {/* Vertical Bus Line: Line_1 */}
+      <div className="absolute border-l-2 border-[#838C5F]/70 z-10 pointer-events-none" style={{ left: '37px', top: '49px', height: '132px' }} />
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
+    </div>
+  );
+}

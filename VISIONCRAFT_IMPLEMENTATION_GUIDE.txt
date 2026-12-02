@@ -1,0 +1,133 @@
+================================================================================
+SIEMENS VISIONCRAFT IIoT - FILE-LEVEL IMPLEMENTATION & ARCHITECTURE GUIDE
+================================================================================
+
+1. SYSTEM ARCHITECTURE OVERVIEW
+--------------------------------------------------------------------------------
+  [TIA Portal v20]
+        |  (TIA Openness API: Siemens.Engineering)
+        v
+  [TIA_Openness_Bridge.exe]  (http://localhost:5055)
+        |  Exports SimaticML .xml screens -> ALL_SCREENS_XML\ -> BACKUPS\<BACKUP>\screens\
+        v
+  [simaticXmlParser.js] + [RDF Schemas]
+        |  Transpiles .xml -> React .jsx (347 screens) with live OPC UA & RDF bindings
+        v
+  [ImageToJSX_Agent/server.js]  (http://localhost:4080 + WebSocket)
+        |---> OPC UA (node-opcua)  --> opc.tcp://192.168.6.255:4840 (PLC_CPU1_MB DBs: 813/877 Good)
+        |---> PLCSIM Bridge (.ps1) --> Siemens.Simatic.Simulation.Runtime.Api.x64.dll (I/Q/M tags)
+        |---> S7-1500 Web API UI   --> /plc-web (https://192.168.6.255/api/jsonrpc)
+        v
+  [Browser UIs]
+        |---> http://localhost:4080             (index.html: 347 JSX screens, 1000 ms OPC UA poll)
+        |---> http://localhost:4080/hmitags.html (Live 877-tag monitor & write panel, 500 ms poll)
+
+
+2. FILE-BY-FILE IMPLEMENTATION DETAILS
+--------------------------------------------------------------------------------
+
+A. .NET / TIA Openness Bridge
+   File: JSW_Backend/TIA_Antigravity/TIA_Openness_Bridge/Program.cs
+   Target: .NET Framework 4.8 (TIA_Openness_Bridge.exe)
+   - Hosts local HTTP listener on port 5055.
+   - GET /export-screens: Iterates _activeProject.Devices -> HmiTarget.ScreenFolder
+     and calls screen.Export(file, ExportOptions.WithDefaults) into ALL_SCREENS_XML\.
+   - GET /blocks: Lists PlcSoftware.BlockGroup.Blocks from the active PLC.
+   - Note: Openness Screen.Export() exports geometry (Type, Name, Left, Top, Width,
+     Height) but does not export BackColor, MultilingualText, or widget tag bindings.
+
+B. PLCSIM Advanced V8.0 Bridge
+   File: ImageToJSX_Agent/plcsim_bridge.ps1
+   - Loads C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\4.0\
+     Siemens.Simatic.Simulation.Runtime.Api.x64.dll.
+   - Connects to PLC_CPU1_MB via SimulationRuntimeManager::CreateInterface("PLC_CPU1_MB").
+   - Reads/writes I/Q/M tags over stdin/stdout JSON (Bool, Int32, UInt32, Int16,
+     Float, Double, String).
+   - Note: UpdateTagList() on full DBs throws -43 NotEnoughMemory on MB020_080;
+     therefore DB tags are read/written via OPC UA in server.js instead.
+
+C. SimaticML -> React JSX Transpiler
+   File: ImageToJSX_Agent/simaticXmlParser.js
+   - Parses SimaticML .xml screen exports into React functional components.
+   - Label & Color Resolution:
+     1) SCREEN_LABEL_MAP / SCREEN_COLOR_MAP (per-screen overrides)
+     2) SUBMENU_BUTTON_MAP (WinCC Unified Rev03 navigation buttons)
+     3) resolveCompiledRdfText() using schemas/tia_compiled_texts.json
+   - Live OPC UA & RDF Tag Binding:
+     - Loads schemas/screen_rdf_tag_bindings.json (66 screens with explicit RDF tags).
+     - Injects useState(liveTags, opcUaCount) and useEffect polling
+       GET /api/opcua/hmitags every 1000 ms.
+     - Displays "OPC UA Live: {opcUaCount} tags | RDF Tags: <tag>=<val>" in the
+       bottom-right status bar.
+     - Generic HMI widgets check liveTags[el.name] before falling back to static labels.
+
+D. Extracted RDF Schemas
+   - ImageToJSX_Agent/schemas/tia_compiled_texts.json: Compiled WinCC Unified text strings.
+   - ImageToJSX_Agent/schemas/screen_rdf_tag_bindings.json: Screen-to-tag bindings
+     (e.g. IF_SIGNALS_BOOL -> ReadValueHmi; Main -> interfaceHmi.selectedOpmode;
+     020FX1Layout -> Index_ Valve1To8Diag, Robot_PLP_index, Index_ Valve1To8).
+
+E. Node.js Backend, OPC UA & WebSocket Server
+   File: ImageToJSX_Agent/server.js (Port 4080)
+   - OPC UA Client (node-opcua):
+     - Endpoint: opc.tcp://192.168.6.255:4840 (PLC_CPU1_MB).
+     - getOpcUaSession(): Maintains persistent OPC UA session; on any Read/Write
+       timeout or error, closes and resets opcuaSession/opcuaClient so the next
+       request auto-reconnects cleanly.
+     - plcTagToNodeId(plcTag): Splits on '.' outside quotes, strips existing quotes,
+       and formats Siemens S7-1500 NodeIds (e.g. "Inst41.LineCartypeTrans_DB".
+       "StyleConvey[3]".DryRunHMIControl ->
+       ns=3;s="Inst41.LineCartypeTrans_DB"."StyleConvey"[3]."DryRunHMIControl").
+     - getCachedHmiTagRows(xlsxPath): Caches parsed HMITags.xlsx rows in memory.
+   - HTTP Endpoints:
+     - GET /api/opcua/hmitags (?source=onedrive optional):
+       Batch-reads all 877 PLC tags in chunks of 200 via session.read(nodesToRead),
+       truncating large struct JSONs to 60 chars (~237 KB, ~1.16 s).
+     - POST /api/opcua/write:
+       Body: { "plcTag": "...", "dataType": "Bool|Real|Int|...", "value": ... }
+       Parses string "false"/"0" as boolean false, validates numeric inputs (400 on NaN),
+       and writes via session.write(...).
+     - GET /api/tia/render-screen/:screenName?backup=<BACKUP>:
+       Reads BACKUPS/<BACKUP>/screens/<screenName>.xml and returns compiled JSX.
+     - Static /plc-web: Serves ../plc_web_server/client/dist (S7-1500 Web API UI).
+   - WebSocket Server:
+     - Streams live PLCSIM bridge state to connected index.html clients.
+
+F. Frontend UIs
+   - ImageToJSX_Agent/public/index.html (http://localhost:4080):
+     Main VisionCraft studio: backup selector, 347-screen selector, live React canvas,
+     and WebSocket PLC stream.
+   - ImageToJSX_Agent/public/hmitags.html (http://localhost:4080/hmitags.html):
+     Live 877-tag monitor polling /api/opcua/hmitags sequentially every 500 ms with
+     inline TRUE/FALSE and numeric Write buttons.
+
+G. Automation Scripts
+   - process_tia_backup.js:
+     Transpiles all .xml -> .jsx in BACKUPS/<BACKUP>/screens/, audits OPC UA poll &
+     RDF bindings, checks HMITags.xlsx, and verifies live OPC UA Good tag count.
+   - PROCESS_TIA_BACKUP.bat:
+     1) Starts TIA_Openness_Bridge.exe if not running
+     2) Calls http://localhost:5055/export-screens and copies XMLs to BACKUPS\<BACKUP>\screens\
+     3) Runs node process_tia_backup.js "<BACKUP>"
+     4) Starts server.js on port 4080 if needed and opens :4080 & :4080/hmitags.html.
+
+
+3. STEPS FOR ANY FRESH TIA v20 BACKUP
+--------------------------------------------------------------------------------
+1. Open the TIA v20 project in TIA Portal and start PLC_CPU1_MB in PLCSIM Advanced V8.0
+   (Online Access: TCP/IP Single Adapter -> <Local>, IP: 192.168.6.255).
+2. Export HMITags.xlsx into BACKUPS\<NEW_BACKUP>\tags\HMITags.xlsx.
+3. Run: PROCESS_TIA_BACKUP.bat <NEW_BACKUP>
+4. Verify:
+   - http://localhost:4080 -> Select <NEW_BACKUP> and load any screen.
+   - http://localhost:4080/hmitags.html -> Confirm Connected (877 tags) and test Write.
+
+
+4. VERIFIED TEST RESULTS (MB020_080_REV03)
+--------------------------------------------------------------------------------
+- Screens transpiled & verified via /api/tia/render-screen: 347 / 347 (0 failed)
+- Screens with live OPC UA polling: 347 / 347
+- Screens with RDF tag bindings: 66 / 347 (e.g. IF_SIGNALS_BOOL -> ReadValueHmi)
+- OPC UA tags (PLC_CPU1_MB @ 192.168.6.255:4840): 813 / 877 Good (0x00000000)
+- Live write/read-back verified on Bool, Real, Int, and invalid-input edge cases.
+================================================================================

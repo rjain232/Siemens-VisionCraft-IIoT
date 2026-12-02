@@ -1,11 +1,36 @@
-import React, { useState } from 'react';
-
 function RobotNBGKukaComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
-    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1316px', height: '711px', minHeight: '711px' }}>
+    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1316px', height: '688px', minHeight: '688px' }}>
       {/* Siemens TIA Portal Engineering Background */}
       <div className="absolute inset-0 bg-[#CED3D7]" />
       <div className="absolute inset-0 bg-[radial-gradient(#9CAFB7_1.2px,transparent_1.2px)] bg-[size:16px_16px] opacity-70 pointer-events-none" />
@@ -32,22 +57,22 @@ function RobotNBGKukaComponent() {
         <span>0.00</span>
       </div>
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
-      {/* Header Selector: Select NBG */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '390px', top: '3px', width: '500px', height: '37px' }}>
-        <span className="truncate tracking-wide">Select NBG</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: Select NBG */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '390px', top: '3px', width: '500px', height: '37px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Group Container Rectangle: Rectangle TG1 Status */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '196px', top: '0px', width: '217px', height: '132px' }} />
       {/* Header Label: Text field TG1 Status */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '196px', top: '0px', width: '218px', height: '31px' }}>
         <span className="truncate">Text field TG1 Status</span>
       </div>
-      {/* Group Container Rectangle: Rectangle NBG Status */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '100px', top: '100px', width: '196px', height: '178px' }} />
       {/* Diagnostic Row: Text Field Motor On */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '5px', top: '81px', width: '90px', height: '21px' }}>
         <span className="truncate font-sans">Text Field Motor On</span>
@@ -88,10 +113,6 @@ function RobotNBGKukaComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '5px', top: '150px', width: '90px', height: '21px' }}>
         <span className="truncate font-sans">Text Field Enable Motion</span>
       </div>
-      {/* Diagnostic Row: Text field NBG Status */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '250px', top: '100px', width: '196px', height: '31px' }}>
-        <span className="truncate font-sans">Text field NBG Status</span>
-      </div>
       {/* Diagnostic Row: Text Field Full Speed_2 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '99px', top: '127px', width: '90px', height: '21px' }}>
         <span className="truncate font-sans">Text Field Full Speed 2</span>
@@ -128,8 +149,6 @@ function RobotNBGKukaComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '306px', top: '104px', width: '100px', height: '21px' }}>
         <span className="truncate font-sans">Text Field TG1 Unlock Pos</span>
       </div>
-      {/* Group Container Rectangle: Rectangle TGA */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '400px', top: '100px', width: '102px', height: '91px' }} />
       {/* Header Label: Text Field TGA Moving */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '5px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGA Moving</span>
@@ -167,21 +186,15 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGAA Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '290px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGAA Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGAA Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGAA Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGAA Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '550px', top: '100px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle TGAA Storage Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '157px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGAA Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGAA Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGAA Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGAA Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '160px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TGB */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '250px', top: '160px', width: '102px', height: '91px' }} />
       {/* Header Label: Text Field TGB Moving */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '6px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGB Moving</span>
@@ -221,19 +234,13 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGBA Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '290px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGBA Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGBA Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGBA Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGBA Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '160px', width: '100px', height: '30px' }} />
       {/* Action Button: Button TGBA Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGBA Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGBA Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGBA Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '550px', top: '160px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TGAB */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '100px', top: '220px', width: '281px', height: '91px' }} />
       {/* Header Label: Text Field TGAB In Storage Pos */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '95px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGAB In Storage Pos</span>
@@ -253,21 +260,15 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGAB Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '9px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGAB Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGAB Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGAB Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGAB Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '220px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle TGAB Storage Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '142px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGAB Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGAB Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGAB Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGAB Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '220px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TGBB */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '550px', top: '220px', width: '281px', height: '91px' }} />
       {/* Header Label: Text Field TGBB In Storage Pos */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '95px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGBB In Storage Pos</span>
@@ -289,19 +290,13 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGBB Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '9px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGBB Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGBB Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGBB Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGBB Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '280px', width: '100px', height: '30px' }} />
       {/* Action Button: Button TGBB Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGBB Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGBB Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGBB Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '280px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TGCB */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '400px', top: '280px', width: '281px', height: '91px' }} />
       {/* Header Label: Text Field TGCB In Storage Pos */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '95px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGCB In Storage Pos</span>
@@ -323,67 +318,37 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGCB Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '9px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGCB Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGCB Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '143px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGCB Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGCB Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '550px', top: '280px', width: '100px', height: '30px' }} />
       {/* Action Button: Button TGCB Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGCB Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '10px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGCB Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGCB Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '340px', width: '100px', height: '30px' }} />
-      {/* Diagnostic Row: Text Field TG1 In Load Pos1 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '250px', top: '340px', width: '90px', height: '21px' }}>
-        <span className="truncate font-sans">Text Field TG1 In Load Pos1</span>
-      </div>
       {/* Group Container Rectangle: Rectangle Load Pos1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '2px', top: '25px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Load Pos1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '3px', top: '26px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Load Pos1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '3px', top: '26px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Load Pos1</span>
       </button>
-      {/* Siemens Status LED: TG1 Load Pos1 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '340px', width: '100px', height: '30px' }} />
-      {/* Diagnostic Row: Text Field TG1 In Storage Pos1 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '550px', top: '340px', width: '90px', height: '21px' }}>
-        <span className="truncate font-sans">Text Field TG1 In Storage Pos1</span>
-      </div>
       {/* Group Container Rectangle: Rectangle Storage Pos1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '2px', top: '26px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Storage Pos1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Storage Pos1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Storage Pos1</span>
       </button>
-      {/* Siemens Status LED: TG1 Storage Pos1 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '400px', width: '100px', height: '30px' }} />
-      {/* Diagnostic Row: Text Field TG1 In Storage Pos2 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '250px', top: '400px', width: '90px', height: '21px' }}>
-        <span className="truncate font-sans">Text Field TG1 In Storage Pos2</span>
-      </div>
       {/* Group Container Rectangle: Rectangle Storage Pos2 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '2px', top: '26px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Storage Pos2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Storage Pos2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Storage Pos2</span>
       </button>
-      {/* Siemens Status LED: TG1 Storage Pos2 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '400px', width: '100px', height: '30px' }} />
-      {/* Diagnostic Row: Text Field TG1 In Storage Pos3 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '550px', top: '400px', width: '90px', height: '21px' }}>
-        <span className="truncate font-sans">Text Field TG1 In Storage Pos3</span>
-      </div>
       {/* Group Container Rectangle: Rectangle Storage Pos3 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '2px', top: '26px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Storage Pos3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Storage Pos3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '3px', top: '27px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Storage Pos3</span>
       </button>
-      {/* Siemens Status LED: TG1 Storage Pos3 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '460px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TG1_2 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '250px', top: '460px', width: '281px', height: '187px' }} />
       {/* Header Label: Text Field TG1 In Work Pos1 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '6px', top: '4px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TG1 In Work Pos1</span>
@@ -411,53 +376,39 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle Work Pos2 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '98px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '99px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '99px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos2</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos2 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '400px', top: '460px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Work Pos3 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '188px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '189px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '189px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos3</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos3 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '550px', top: '460px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Work Pos4 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '7px', top: '124px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos4 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '8px', top: '125px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos4')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '8px', top: '125px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos4</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos4 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '100px', top: '520px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Work Pos5 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '97px', top: '124px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos5 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '98px', top: '125px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos5')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '98px', top: '125px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos5</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos5 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '250px', top: '520px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Work Pos6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '187px', top: '124px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos6 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '188px', top: '125px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos6')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '188px', top: '125px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos6</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos6 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '400px', top: '520px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Work Pos1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '8px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work Pos1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '9px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work Pos1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '9px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work Pos1</span>
       </button>
-      {/* Siemens Status LED: TG1 Work Pos1 Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '550px', top: '520px', width: '100px', height: '30px' }} />
-      {/* Group Container Rectangle: Rectangle TGC */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '100px', top: '580px', width: '102px', height: '91px' }} />
       {/* Header Label: Text Field TGC Moving */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '6px', top: '3px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TGC Moving</span>
@@ -497,19 +448,18 @@ function RobotNBGKukaComponent() {
       {/* Group Container Rectangle: Rectangle TGCA Delivery Pos */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '290px', top: '29px', width: '85px', height: '56px' }} />
       {/* Action Button: Button TGCA Go Storage Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGCA Go Storage Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '158px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGCA Go Storage Pos</span>
       </button>
-      {/* Siemens Status LED: TGCA Storage Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '580px', width: '100px', height: '30px' }} />
       {/* Action Button: Button TGCA Go Delivery Pos */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button TGCA Go Delivery Pos')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '291px', top: '30px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button TGCA Go Delivery Pos</span>
       </button>
-      {/* Siemens Status LED: TGCA Delivery Pos Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '580px', width: '100px', height: '30px' }} />
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: GlobalRobotNBGHmiInterface.plantIdentifier={String(liveTags['GlobalRobotNBGHmiInterface.plantIdentifier'] ?? '-')}, Robot_NBG_index={String(liveTags['Robot_NBG_index'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default RobotNBGKukaComponent;

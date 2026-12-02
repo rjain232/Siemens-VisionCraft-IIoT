@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function Screen_200J5FktBktComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1313px', height: '673px', minHeight: '673px' }}>
@@ -11,31 +36,31 @@ function Screen_200J5FktBktComponent() {
       <div className="absolute inset-0 bg-[radial-gradient(#9CAFB7_1.2px,transparent_1.2px)] bg-[size:16px_16px] opacity-70 pointer-events-none" />
 
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Action Button: Move_Legend */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1182px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1182px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '279px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '279px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 2</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '95px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '95px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 1</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '187px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '187px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 3</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_4 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '997px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_4')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '997px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 4</span>
       </button>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_5 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '902px', top: '1px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_5')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '902px', top: '1px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 5</span>
       </button>
       {/* Header Label: Title_ScreenOverview_X390_Y2_1 */}
@@ -56,54 +81,14 @@ function Screen_200J5FktBktComponent() {
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '815px', top: '411px', width: '222px', height: '201px' }}>
         <img src="/tia_graphics/J5MB200UB.png" alt="Graphic view_3" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
-      {/* Group Container Rectangle: Rectangle_2 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '80px', top: '90px', width: '152px', height: '28px' }} />
-      {/* Diagnostic Row: 文本域_2 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '122px', height: '26px' }}>
-        <span className="truncate font-sans">Signal #2</span>
-      </div>
-      {/* Siemens Status LED: 圆_3 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_4 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_1 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '360px', top: '90px', width: '152px', height: '26px' }} />
-      {/* Diagnostic Row: 文本域_1 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '366px', top: '96px', width: '122px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #1</span>
-      </div>
-      {/* Siemens Status LED: 圆_1 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '475px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_2 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '495px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_3 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '640px', top: '90px', width: '152px', height: '26px' }} />
-      {/* Diagnostic Row: 文本域_3 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '646px', top: '96px', width: '122px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #3</span>
-      </div>
-      {/* Siemens Status LED: 圆_5 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '755px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_6 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '775px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_4 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '920px', top: '90px', width: '152px', height: '26px' }} />
-      {/* Diagnostic Row: 文本域_4 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '926px', top: '96px', width: '122px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #4</span>
-      </div>
-      {/* Siemens Status LED: 圆_7 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '1035px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_8 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '1055px', top: '104px', width: '16px', height: '16px' }} />
       {/* Siemens Faceplate Modular Container: 面板容器_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1090px', top: '4px', width: '88px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST200 Work Clamping Cylinder (Y1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[ST200 Work Clamping Cylinder (Y1)]</span>
         </div>
       </div>
       {/* Siemens Graphic View: OPMode1_Blocked */}
@@ -114,8 +99,10 @@ function Screen_200J5FktBktComponent() {
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '1090px', top: '4px', width: '88px', height: '58px' }}>
         <img src="/tia_graphics/SICAR_Model.png" alt="OPMode4_Foreground_Blocked" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default Screen_200J5FktBktComponent;

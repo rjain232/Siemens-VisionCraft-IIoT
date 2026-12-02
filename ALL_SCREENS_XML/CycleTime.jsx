@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function CycleTimeComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1313px', height: '728px', minHeight: '728px' }}>
@@ -13,11 +38,11 @@ function CycleTimeComponent() {
       {/* Siemens Faceplate Modular Container: Faceplate container_1 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '135px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #1</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Primary Drive Unit (M1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #1]</span>
+          <span className="truncate">[Primary Drive Unit (M1)]</span>
         </div>
       </div>
       {/* Vertical Bus Line: Line_22 */}
@@ -123,141 +148,141 @@ function CycleTimeComponent() {
       {/* Siemens Faceplate Modular Container: Faceplate container_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '206px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Work Clamping Cylinder (Y1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[Work Clamping Cylinder (Y1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_3 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '277px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #3</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Home Retract Cylinder (Y2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #3]</span>
+          <span className="truncate">[Home Retract Cylinder (Y2)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_4 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '348px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #4</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Part Seating Sensor (S1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #4]</span>
+          <span className="truncate">[Part Seating Sensor (S1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_5 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '419px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #5</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Safety Interlock Guard (S2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #5]</span>
+          <span className="truncate">[Safety Interlock Guard (S2)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_6 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '490px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #6</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #6</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #6]</span>
+          <span className="truncate">[Station Actuator #6]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_7 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '563px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #7</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #7</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #7]</span>
+          <span className="truncate">[Station Actuator #7]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_8 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '634px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #8</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #8</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #8]</span>
+          <span className="truncate">[Station Actuator #8]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_9 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '707px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #9</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #9</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #9]</span>
+          <span className="truncate">[Station Actuator #9]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_10 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '778px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #10</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #10</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #10]</span>
+          <span className="truncate">[Station Actuator #10]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_11 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '927px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #11</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #11</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #11]</span>
+          <span className="truncate">[Station Actuator #11]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_12 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '993px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #12</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #12</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #12]</span>
+          <span className="truncate">[Station Actuator #12]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_13 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1066px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #13</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #13</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #13]</span>
+          <span className="truncate">[Station Actuator #13]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_14 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '850px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #14</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #14</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #14]</span>
+          <span className="truncate">[Station Actuator #14]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: Faceplate container_15 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1139px', top: '81px', width: '64px', height: '420px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #15</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Station Actuator #15</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #15]</span>
+          <span className="truncate">[Station Actuator #15]</span>
         </div>
       </div>
       {/* Schematic Trace: Line_23 */}
@@ -269,7 +294,7 @@ function CycleTimeComponent() {
         <span className="truncate">Casella di testo 26</span>
       </div>
       {/* Action Button: Move_Legend */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1183px', top: '7px', width: '90px', height: '44px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1183px', top: '7px', width: '90px', height: '44px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Vertical Bus Line: Line_1 */}
@@ -280,8 +305,10 @@ function CycleTimeComponent() {
       </div>
       {/* Vertical Bus Line: Line_2 */}
       <div className="absolute border-l-2 border-[#838C5F]/70 z-10 pointer-events-none" style={{ left: '757px', top: '566px', height: '122px' }} />
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default CycleTimeComponent;

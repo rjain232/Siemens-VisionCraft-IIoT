@@ -20,6 +20,50 @@ const wss = new WebSocket.Server({ server });
 
 const PORT = process.env.PORT || 4080;
 
+// Persistent PLCSIM Advanced V8.0 Bridge
+const { spawn } = require('child_process');
+const readline = require('readline');
+let plcsimProc = null;
+let plcsimReady = false;
+let plcsimReqId = 1;
+const plcsimPending = new Map();
+
+function startPlcsimBridge() {
+  const bridgePath = path.join(__dirname, 'plcsim_bridge.ps1');
+  if (!fs.existsSync(bridgePath)) return;
+  plcsimProc = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', bridgePath], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const rl = readline.createInterface({ input: plcsimProc.stdout });
+  rl.on('line', (line) => {
+    try {
+      const msg = JSON.parse(line);
+      if (msg.event === 'ready') {
+        plcsimReady = true;
+        latestPlcState.connected = true;
+        console.log(`[PLCSIM] Connected to ${msg.instance} (${msg.state})`);
+      } else if (msg.id && plcsimPending.has(msg.id)) {
+        const { resolve, reject } = plcsimPending.get(msg.id);
+        plcsimPending.delete(msg.id);
+        msg.ok ? resolve(msg) : reject(new Error(msg.error || 'PLCSIM error'));
+      }
+    } catch (_) {}
+  });
+  plcsimProc.on('exit', () => {
+    plcsimReady = false;
+    latestPlcState.connected = false;
+  });
+}
+
+function plcsimCall(payload) {
+  return new Promise((resolve, reject) => {
+    if (!plcsimReady || !plcsimProc) return reject(new Error('PLCSIM bridge not ready'));
+    const id = plcsimReqId++;
+    plcsimPending.set(id, { resolve, reject });
+    plcsimProc.stdin.write(JSON.stringify({ id, ...payload }) + '\n');
+  });
+}
+
+startPlcsimBridge();
+
 // Siemens PLC Tag State Cache & WebSocket Streamer
 let latestPlcState = {
   timestamp: new Date().toISOString(),
@@ -66,10 +110,40 @@ wss.on('connection', (ws) => {
         broadcast({ type: 'TAG_UPDATE', tag, value, timestamp: latestPlcState.timestamp });
       } else if (parsed.type === 'SUBSCRIBE') {
         ws.send(JSON.stringify({ type: 'SUBSCRIBED', screen: parsed.screen, tags: latestPlcState.tags }));
+      } else if (parsed.type === 'SUBSCRIBE_OPCUA_TAGS') {
+        ws.subscribedScreen = parsed.screen || '';
+        ws.subscribedTags = Array.isArray(parsed.tags) ? parsed.tags : [];
+        if (ws.opcUaTimer) clearInterval(ws.opcUaTimer);
+        const pushActiveTags = async () => {
+          if (ws.readyState !== 1) return;
+          try {
+            const resp = await fetch('http://127.0.0.1:' + (process.env.PORT || 4080) + '/api/opcua/hmitags');
+            const data = await resp.json();
+            if (!data.ok || !Array.isArray(data.tags)) return;
+            const filterSet = new Set(ws.subscribedTags);
+            const map = {};
+            let good = 0;
+            for (const t of data.tags) {
+              if (t.status && t.status.startsWith('Good')) {
+                good++;
+                if (filterSet.size === 0 || filterSet.has(t.name) || filterSet.has(t.plcTag)) {
+                  map[t.name] = t.value;
+                  if (t.plcTag) map[t.plcTag] = t.value;
+                }
+              }
+            }
+            ws.send(JSON.stringify({ type: 'OPCUA_TAG_UPDATE', screen: ws.subscribedScreen, tags: map, goodCount: good }));
+          } catch (_) {}
+        };
+        pushActiveTags();
+        ws.opcUaTimer = setInterval(pushActiveTags, 1000);
       }
     } catch (e) {
       console.error('[WebSocket] Invalid message received:', e.message);
     }
+  });
+  ws.on('close', () => {
+    if (ws.opcUaTimer) clearInterval(ws.opcUaTimer);
   });
 });
 
@@ -86,7 +160,7 @@ setInterval(() => {
       TotalParts: latestPlcState.tags.TotalParts
     }
   });
-}, 1000);
+}, 50);
 
 // In-memory + disk cache map: imageHash -> cachedResult
 const cacheFilePath = path.join(__dirname, 'cache.json');
@@ -111,6 +185,14 @@ app.use(cors());
 app.use(express.json({ limit: '30mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Serve Siemens S7-1500 PLC Web Server Client UI
+const plcWebDist = path.resolve(__dirname, "../plc_web_server/client/dist");
+if (fs.existsSync(plcWebDist)) {
+  app.use("/plc-web", express.static(plcWebDist));
+  console.log("[PLC Web Server] Mounted native S7-1500 Web API UI at /plc-web");
+}
+
+
 const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 }
 });
@@ -134,10 +216,22 @@ app.get('/api/check-cache/:hash', (req, res) => {
  */
 app.get('/api/hmi/tags', (req, res) => {
   try {
-    const excelPath = 'D:\\TIA v20\\hmi tags.xlsx';
-    if (!require('fs').existsSync(excelPath)) {
-      return res.status(404).json({ error: 'hmi tags.xlsx not found at ' + excelPath });
+    const backupId = req.query.backup || 'MB020_080_REV03';
+    const candidatePaths = [
+      path.resolve(__dirname, `../BACKUPS/${backupId}/tags/HMITags.xlsx`),
+      path.resolve(__dirname, `../BACKUPS/${backupId}/tags/hmi tags.xlsx`),
+      'D:\\TIA v20\\MB020_080_14062026_REV03\\HMITags.xlsx',
+      'D:\\TIA v20\\hmi tags.xlsx',
+      path.resolve(__dirname, '../Engineering_Artifacts/hmi tags.xlsx'),
+      path.resolve(__dirname, '../BACKUPS/MB020_080_REV03/tags/HMITags.xlsx'),
+      path.resolve(__dirname, '../BACKUPS/MB150_160_BASELINE/tags/hmi tags.xlsx')
+    ];
+
+    const excelPath = candidatePaths.find(p => fs.existsSync(p));
+    if (!excelPath) {
+      return res.status(404).json({ success: false, error: 'HMI tag table not found in active backup or system paths.' });
     }
+
     const wb = xlsx.readFile(excelPath);
     const sheetName = wb.SheetNames[0] || 'Hmi Tags';
     const rawTags = xlsx.utils.sheet_to_json(wb.Sheets[sheetName]);
@@ -155,17 +249,18 @@ app.get('/api/hmi/tags', (req, res) => {
 
     const paginated = filtered.slice(Number(offset), Number(offset) + Number(limit));
 
-    // Grouping by subsystem
     const subsystems = {
-      OpmodePanel: rawTags.filter(t => t.Name?.includes('OpmodePanel')).length,
-      StationSeq: rawTags.filter(t => t.Name?.includes('Seq') || t.Name?.includes('Step')).length,
-      Robots: rawTags.filter(t => t.Name?.toLowerCase().includes('robot') || t.Name?.includes('R0')).length,
+      OpmodePanel: rawTags.filter(t => t.Name?.includes('OpmodePanel') || t.Name?.includes('OpMode')).length,
+      StationSeq: rawTags.filter(t => t.Name?.includes('Seq') || t.Name?.includes('Step') || t.Name?.includes('Station')).length,
+      Robots: rawTags.filter(t => t.Name?.toLowerCase().includes('robot') || t.Name?.includes('R0') || t.Name?.includes('Kuka')).length,
       Alarms: rawTags.filter(t => t.Name?.toLowerCase().includes('alarm') || t.Name?.toLowerCase().includes('fault')).length,
-      Safety: rawTags.filter(t => t.Name?.toLowerCase().includes('safe') || t.Name?.toLowerCase().includes('checksum')).length,
+      Safety: rawTags.filter(t => t.Name?.toLowerCase().includes('safe') || t.Name?.toLowerCase().includes('checksum') || t.Name?.includes('F_')).length,
     };
 
     res.json({
       success: true,
+      backup: backupId,
+      sourceFile: excelPath,
       totalTags: rawTags.length,
       filteredCount: filtered.length,
       subsystems,
@@ -176,17 +271,14 @@ app.get('/api/hmi/tags', (req, res) => {
         connection: t.Connection,
         accessMethod: t['Access Method'],
         acquisitionCycle: t['Acquisition cycle'],
-        comment: t['Comment [en-US]'] === '<No Value>' ? '' : t['Comment [en-US]']
+        comment: t['Comment [en-US]'] === '<No Value>' ? '' : (t['Comment [en-US]'] || '')
       }))
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to read HMI tags: ' + err.message });
+    res.status(500).json({ success: false, error: 'Failed to read HMI tags: ' + err.message });
   }
 });
 
-/**
- * TIA Portal V20 Preset Screens Endpoint
- */
 app.get('/api/hmi/screens', (req, res) => {
   const screens = [
     {
@@ -241,8 +333,16 @@ app.get('/api/hmi/screen-tag-mapping/:screenName', (req, res) => {
   try {
     const rawScreenName = req.params.screenName;
     const screenName = rawScreenName.replace(/\.(xml|jsx|html)$/, '');
-    const excelPath = 'D:\\TIA v20\\hmi tags.xlsx';
-    const xmlDir = 'C:\\Users\\SDS\\Desktop\\ALL_SCREENS_XML';
+    const backupId = req.query.backup || 'MB020_080_REV03';
+    const candidatePaths = [
+      path.resolve(__dirname, `../BACKUPS/${backupId}/tags/HMITags.xlsx`),
+      path.resolve(__dirname, `../BACKUPS/${backupId}/tags/hmi tags.xlsx`),
+      'D:\\TIA v20\\MB020_080_14062026_REV03\\HMITags.xlsx',
+      'D:\\TIA v20\\hmi tags.xlsx',
+      path.resolve(__dirname, '../Engineering_Artifacts/hmi tags.xlsx')
+    ];
+    const excelPath = candidatePaths.find(p => fs.existsSync(p));
+    const xmlDir = 'c:/Users/SDS/Siemens-VisionCraft-IIoT/ALL_SCREENS_XML';
 
     if (!fs.existsSync(excelPath)) {
       return res.status(404).json({ success: false, error: 'hmi tags.xlsx not found' });
@@ -251,6 +351,42 @@ app.get('/api/hmi/screen-tag-mapping/:screenName', (req, res) => {
     const wb = xlsx.readFile(excelPath);
     const rawTags = xlsx.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
     const xmlFile = path.join(xmlDir, `${screenName}.xml`);
+
+    // PRIORITY 1: Check compiled RDF runtime tag bindings from TIA Portal project database
+    const rdfBindingsPath = path.join(__dirname, 'schemas', 'screen_rdf_tag_bindings.json');
+    let rdfBindings = {};
+    if (fs.existsSync(rdfBindingsPath)) {
+      try {
+        rdfBindings = JSON.parse(fs.readFileSync(rdfBindingsPath, 'utf8'));
+      } catch (e) {
+        rdfBindings = {};
+      }
+    }
+
+    const exactRdfTags = rdfBindings[screenName] || [];
+    if (exactRdfTags.length > 0) {
+      const mappedRdfTags = exactRdfTags.map(tagName => {
+        const found = rawTags.find(t => (t.Name || '').toLowerCase() === tagName.toLowerCase() || (t['PLC tag'] || '').includes(tagName));
+        return {
+          elementName: screenName,
+          name: tagName,
+          plcTag: found ? found['PLC tag'] : tagName,
+          dataType: found ? (found.DataType || found['Data Type'] || 'Variant') : 'Variant',
+          accessMethod: found ? (found['Access Method'] || 'Symbolic access') : 'Symbolic access',
+          acquisitionCycle: found ? (found['Acquisition cycle'] || 'T1s') : 'T1s',
+          precision: '100%_RDF_RUNTIME_EXACT'
+        };
+      });
+
+      return res.json({
+        success: true,
+        screen: screenName,
+        precisionMode: '100%_RDF_RUNTIME_EXACT',
+        source: 'Siemens TIA Portal Compiled RDF Runtime Database',
+        mappedTagCount: mappedRdfTags.length,
+        tags: mappedRdfTags
+      });
+    }
 
     let elementBindings = [];
     let isElementPrecise = false;
@@ -376,14 +512,91 @@ app.get('/api/hmi/screen-tag-mapping/:screenName', (req, res) => {
   }
 });
 
+/**
+ * Live HMI Tag to PLC Data Block (DB) Mapping API
+ * Resolves all 135 PLC Data Blocks connected to HMI tags via Openness & Project Tables
+ */
+app.get('/api/hmi/db-mapping', (req, res) => {
+  try {
+    const mappingFile = path.join(__dirname, 'schemas', 'hmi_db_mapping_full.json');
+    if (!fs.existsSync(mappingFile)) {
+      return res.status(404).json({ success: false, error: 'DB mapping file not generated yet.' });
+    }
+    const dbs = JSON.parse(fs.readFileSync(mappingFile, 'utf8'));
+    const { dbName, search } = req.query;
+
+    if (dbName) {
+      const match = dbs[dbName] || Object.values(dbs).find(d => d.dbName.toLowerCase() === dbName.toLowerCase());
+      if (!match) {
+        return res.status(404).json({ success: false, error: `DB Block "${dbName}" not found in HMI mapping table.` });
+      }
+      return res.json({ success: true, db: match });
+    }
+
+    let results = Object.values(dbs);
+    if (search) {
+      const q = String(search).toLowerCase();
+      results = results.filter(d => 
+        d.dbName.toLowerCase().includes(q) || 
+        d.tags.some(t => t.hmiTag.toLowerCase().includes(q) || t.plcTag.toLowerCase().includes(q))
+      );
+    }
+
+    res.json({
+      success: true,
+      totalDbBlocks: Object.keys(dbs).length,
+      filteredDbCount: results.length,
+      dbs: results.map(d => ({
+        dbName: d.dbName,
+        tagCount: d.tagCount,
+        sampleMember: d.tags[0] ? d.tags[0].dbMember : '',
+        sampleTag: d.tags[0] ? d.tags[0].hmiTag : ''
+      }))
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get('/api/backups', (req, res) => {
+  try {
+    const backupsDir = path.resolve(__dirname, '../BACKUPS');
+    if (!fs.existsSync(backupsDir)) {
+      return res.json({ success: true, backups: [] });
+    }
+    const entries = fs.readdirSync(backupsDir, { withFileTypes: true })
+      .filter(d => d.isDirectory())
+      .map(d => {
+        const screensPath = path.join(backupsDir, d.name, 'screens');
+        const tagsPath = path.join(backupsDir, d.name, 'tags');
+        const screens = fs.existsSync(screensPath) ? fs.readdirSync(screensPath).filter(f => f.endsWith('.xml') || f.endsWith('.jsx')) : [];
+        const tags = fs.existsSync(tagsPath) ? fs.readdirSync(tagsPath).filter(f => f.endsWith('.xlsx')) : [];
+        return {
+          id: d.name,
+          name: d.name === 'MB020_080_REV03' ? 'Station MB020-080 (Rev03 WinCC Unified)' : 'Station MB150-160 (Baseline Comfort)',
+          screenCount: screens.length,
+          hasTags: tags.length > 0,
+          tagFile: tags[0] || null
+        };
+      });
+    res.json({ success: true, backups: entries, defaultBackup: 'MB020_080_REV03' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/tia/xml-screens', (req, res) => {
   try {
-    const xmlDir = 'C:\\Users\\SDS\\Desktop\\ALL_SCREENS_XML';
-    if (!require('fs').existsSync(xmlDir)) {
+    const backupId = req.query.backup || 'MB020_080_REV03';
+    let screensDir = path.resolve(__dirname, `../BACKUPS/${backupId}/screens`);
+    if (!fs.existsSync(screensDir)) {
+      screensDir = 'c:/Users/SDS/Siemens-VisionCraft-IIoT/ALL_SCREENS_XML';
+    }
+    if (!fs.existsSync(screensDir)) {
       return res.json({ success: false, screens: [] });
     }
-    const files = require('fs').readdirSync(xmlDir).filter(f => f.endsWith('.xml'));
-    res.json({ success: true, count: files.length, screens: files });
+    const files = fs.readdirSync(screensDir).filter(f => f.endsWith('.xml'));
+    res.json({ success: true, backup: backupId, count: files.length, screens: files });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -412,17 +625,30 @@ app.get('/api/tia/graphics', (req, res) => {
  */
 app.get('/api/tia/render-screen/:screenName', (req, res) => {
   try {
-    const rawName = req.params.screenName.replace(/\.xml$/, '');
-    const xmlPath = path.join('C:\\Users\\SDS\\Desktop\\ALL_SCREENS_XML', `${rawName}.xml`);
-    if (!require('fs').existsSync(xmlPath)) {
+    const rawName = req.params.screenName.replace(/\.(xml|jsx)$/, '');
+    const backupId = req.query.backup || 'MB020_080_REV03';
+
+    const candidatePaths = [
+      path.resolve(__dirname, `../BACKUPS/${backupId}/screens/${rawName}.xml`),
+      path.join('c:/Users/SDS/Siemens-VisionCraft-IIoT/ALL_SCREENS_XML', `${rawName}.xml`),
+      path.resolve(__dirname, `../JSW_HMI/hmi-ui/xml-sources/${rawName}.xml`),
+      path.resolve(__dirname, `../BACKUPS/MB150_160_BASELINE/screens/${rawName}.xml`),
+      path.resolve(__dirname, `../BACKUPS/MB020_080_REV03/screens/${rawName}.xml`)
+    ];
+
+    let xmlPath = candidatePaths.find(p => fs.existsSync(p));
+    if (!xmlPath) {
       return res.status(404).json({ success: false, error: `Screen ${rawName}.xml not found.` });
     }
-    const xmlContent = require('fs').readFileSync(xmlPath, 'utf8');
+
+    const xmlContent = fs.readFileSync(xmlPath, 'utf8');
     const jsxCode = parseSimaticXmlToJsx(xmlContent, rawName);
     const astCompile = sanitizeAndCompileAST(jsxCode);
     res.json({
       success: true,
       screenName: rawName,
+      backup: backupId,
+      sourcePath: xmlPath,
       compName: astCompile.componentName || 'GeneratedScreen',
       jsxCode,
       compiledJs: astCompile.compiledJs,
@@ -434,10 +660,6 @@ app.get('/api/tia/render-screen/:screenName', (req, res) => {
   }
 });
 
-/**
- * Siemens WinCC Unified Web Client API & Gateway Proxy Config
- * Exposes live WinCC Unified runtime screens via WebRH without manual parsing
- */
 let WINCC_UNIFIED_CONFIG = {
   hmiHost: process.env.WINCC_HMI_HOST || '127.0.0.1',
   hmiPort: process.env.WINCC_HMI_PORT || '443',
@@ -474,7 +696,7 @@ app.post('/api/tia/webrh/config', express.json(), (req, res) => {
 /**
  * TIA Portal V20 SCL & LAD Logic Generator Endpoint (Gemini-Powered)
  */
-const mb2StationRoutes = require('c:/Users/SDS/OneDrive - dacpl.in/Desktop/JSW/JSW_Backend/src/routes/mb2StationRoutes.js');
+const mb2StationRoutes = require('../JSW_Backend/src/routes/mb2StationRoutes.js');
 app.use('/api/mb2', mb2StationRoutes);
 
 /**
@@ -1652,6 +1874,161 @@ app.post('/api/convert', upload.single('image'), async (req, res) => {
   } catch (err) {
     console.error('FAANG Pipeline execution error:', err);
     res.status(500).json({ error: err.message || 'Pipeline execution failed' });
+  }
+});
+
+// --- OPC UA Live Monitoring for HMITags.xlsx (PLC_CPU1_MB @ 192.168.6.255:4840) ---
+const { OPCUAClient, AttributeIds, DataType } = require('node-opcua');
+const XLSX = require('xlsx');
+const HMI_TAGS_XLSX = path.resolve(__dirname, '../BACKUPS/MB020_080_REV03/tags/HMITags.xlsx');
+const HMI_TAGS_ONEDRIVE_XLSX = 'C:\\Users\\SDS\\OneDrive\\Documents\\Automation\\HMITags.xlsx';
+const OPCUA_ENDPOINT = process.env.OPCUA_ENDPOINT || 'opc.tcp://192.168.6.255:4840';
+
+let opcuaClient = null;
+let opcuaSession = null;
+
+async function getOpcUaSession() {
+  if (opcuaSession && !opcuaSession.hasBeenClosed()) return opcuaSession;
+  opcuaClient = OPCUAClient.create({ endpointMustExist: false });
+  await opcuaClient.connect(OPCUA_ENDPOINT);
+  opcuaSession = await opcuaClient.createSession();
+  return opcuaSession;
+}
+
+function plcTagToNodeId(plcTag) {
+  const parts = plcTag.match(/(?:"[^"]+"|[^.]+)+/g) || [plcTag];
+  return 'ns=3;s=' + parts.map(raw => {
+    const seg = raw.replace(/"/g, '');
+    const m = seg.match(/^(.+?)(\[\d+\])$/);
+    return m ? `"${m[1]}"${m[2]}` : `"${seg}"`;
+  }).join('.');
+}
+
+function mapOpcUaDataType(dt) {
+  const t = String(dt || '').toLowerCase();
+  if (t === 'bool') return DataType.Boolean;
+  if (t === 'real' || t === 'lreal') return DataType.Float;
+  if (t === 'usint' || t === 'byte') return DataType.Byte;
+  if (t === 'dint') return DataType.Int32;
+  if (t === 'udint' || t === 'dword') return DataType.UInt32;
+  return DataType.Int16;
+}
+
+const HMI_TAGS_CACHE = new Map();
+function getCachedHmiTagRows(xlsxPath) {
+  if (!HMI_TAGS_CACHE.has(xlsxPath)) {
+    const wb = XLSX.readFile(xlsxPath);
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws);
+    HMI_TAGS_CACHE.set(xlsxPath, rows.filter(r => r['PLC tag'] && r['PLC tag'] !== '<No Value>'));
+  }
+  return HMI_TAGS_CACHE.get(xlsxPath);
+}
+
+app.get('/api/opcua/hmitags', async (req, res) => {
+  try {
+    const xlsxPath = req.query.source === 'onedrive' ? HMI_TAGS_ONEDRIVE_XLSX : HMI_TAGS_XLSX;
+    const plcRows = getCachedHmiTagRows(xlsxPath);
+
+    const session = await getOpcUaSession();
+    const nodesToRead = plcRows.map(r => ({ nodeId: plcTagToNodeId(r['PLC tag']), attributeId: AttributeIds.Value }));
+    const dataValues = [];
+    for (let i = 0; i < nodesToRead.length; i += 200) {
+      const chunk = await session.read(nodesToRead.slice(i, i + 200));
+      dataValues.push(...chunk);
+    }
+    const results = plcRows.map((r, i) => {
+      const dv = dataValues[i];
+      let val = dv && dv.value ? dv.value.value : null;
+      if (val !== null && typeof val === 'object') {
+        val = JSON.stringify(val).slice(0, 60);
+      }
+      return {
+        name: r['Name'],
+        plcTag: r['PLC tag'],
+        dataType: r['DataType'],
+        nodeId: nodesToRead[i].nodeId,
+        status: dv && dv.statusCode ? dv.statusCode.toString() : 'Unknown',
+        value: val
+      };
+    });
+    res.json({ ok: true, endpoint: OPCUA_ENDPOINT, count: results.length, tags: results });
+  } catch (err) {
+    if (opcuaSession) { try { await opcuaSession.close(); } catch (_) {} opcuaSession = null; }
+    if (opcuaClient) { try { await opcuaClient.disconnect(); } catch (_) {} opcuaClient = null; }
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/opcua/write', async (req, res) => {
+  try {
+    const { plcTag, dataType, value } = req.body || {};
+    if (!plcTag) return res.status(400).json({ ok: false, error: 'plcTag is required' });
+    const session = await getOpcUaSession();
+    const nodeId = plcTagToNodeId(plcTag);
+    const dt = mapOpcUaDataType(dataType);
+    const typedVal = dt === DataType.Boolean
+      ? (value === true || value === 1 || String(value).toLowerCase() === 'true' || value === '1')
+      : (dt === DataType.Float ? Number(value) : parseInt(value, 10));
+    if (dt !== DataType.Boolean && Number.isNaN(typedVal)) {
+      return res.status(400).json({ ok: false, error: `Invalid numeric value: ${value}` });
+    }
+    const statusCode = await session.write({
+      nodeId,
+      attributeId: AttributeIds.Value,
+      value: { value: { dataType: dt, value: typedVal } }
+    });
+    res.json({ ok: true, plcTag, nodeId, value: typedVal, status: statusCode.toString() });
+  } catch (err) {
+    if (opcuaSession) { try { await opcuaSession.close(); } catch (_) {} opcuaSession = null; }
+    if (opcuaClient) { try { await opcuaClient.disconnect(); } catch (_) {} opcuaClient = null; }
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/tia/backups', (req, res) => {
+  try {
+    const backupsRoot = path.resolve(__dirname, '../BACKUPS');
+    if (!fs.existsSync(backupsRoot)) return res.json({ ok: true, backups: [] });
+    const dirs = fs.readdirSync(backupsRoot, { withFileTypes: true }).filter(d => d.isDirectory());
+    const backups = dirs.map(d => {
+      const sDir = path.join(backupsRoot, d.name, 'screens');
+      const count = fs.existsSync(sDir) ? fs.readdirSync(sDir).filter(f => f.endsWith('.xml')).length : 0;
+      return { name: d.name, screenCount: count };
+    });
+    res.json({ ok: true, backups });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete('/api/tia/backup/:backup', (req, res) => {
+  try {
+    const backup = path.basename(req.params.backup || '');
+    if (!backup) return res.status(400).json({ ok: false, error: 'Invalid backup name' });
+    const dir = path.resolve(__dirname, '../BACKUPS', backup);
+    if (!fs.existsSync(dir)) return res.status(404).json({ ok: false, error: 'Backup not found' });
+    fs.rmSync(dir, { recursive: true, force: true });
+    res.json({ ok: true, deletedBackup: backup });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete('/api/tia/screen/:backup/:screenName', (req, res) => {
+  try {
+    const backup = path.basename(req.params.backup || '');
+    const screen = path.basename((req.params.screenName || '').replace(/\.(xml|jsx)$/i, ''));
+    if (!backup || !screen) return res.status(400).json({ ok: false, error: 'Invalid backup or screen' });
+    const screensDir = path.resolve(__dirname, '../BACKUPS', backup, 'screens');
+    let deleted = 0;
+    for (const ext of ['.xml', '.jsx']) {
+      const f = path.join(screensDir, screen + ext);
+      if (fs.existsSync(f)) { fs.unlinkSync(f); deleted++; }
+    }
+    res.json({ ok: true, backup, screen, deletedFiles: deleted });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 

@@ -1,71 +1,99 @@
-import React, { useState } from 'react';
-
 function Screen_10SubMenusComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
-    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '138px', height: '808px', minHeight: '808px' }}>
+    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '100px', height: '768px', minHeight: '768px' }}>
       {/* Siemens TIA Portal Engineering Background */}
       <div className="absolute inset-0 bg-[#CED3D7]" />
       <div className="absolute inset-0 bg-[radial-gradient(#9CAFB7_1.2px,transparent_1.2px)] bg-[size:16px_16px] opacity-70 pointer-events-none" />
 
-      {/* Diagnostic Row: txtOverview_15 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '715px', width: '100px', height: '53px' }}>
-        <span className="truncate font-sans">txtOverview 15</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_1 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '658px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 1</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_2 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '601px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 2</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_3 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '542px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 3</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_4 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '482px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 4</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_5 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '422px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 5</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_6 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '362px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 6</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_7 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '302px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 7</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_8 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '242px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 8</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_9 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '182px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 9</span>
-      </div>
-      {/* Diagnostic Row: txtOverview_10 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-sm flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '-2px', top: '122px', width: '100px', height: '52px' }}>
-        <span className="truncate font-sans">txtOverview 10</span>
-      </div>
-      {/* Header Label: txtOverview_11 */}
-      <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '-2px', top: '62px', width: '100px', height: '52px' }}>
-        <span className="truncate">txtOverview 11</span>
-      </div>
-      {/* Header Label: txtOverview_12 */}
-      <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '-2px', top: '2px', width: '100px', height: '52px' }}>
-        <span className="truncate">txtOverview 12</span>
-      </div>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_15 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('OrderManagement', 'order_mgmt')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '715px', width: '100px', height: '53px' }}>
+        <span className="truncate w-full font-sans">Order Management</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_1 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('Main', 'overview')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '658px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Overview</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_2 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('OrderManagement', 'order_ctrl')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '601px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Order Control</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_3 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('RFIDWrite', 'rfid')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '542px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">RFID</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_4 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('StyleWrite', 'style_write')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '482px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Style.Write</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_5 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('StyleOverview', 'style_view')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '422px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Style.View</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_6 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('SYSTEM_SETTINGS_1', 'system')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '362px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">System</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_7 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('PN_DIAGNOSTIC_ALL', 'diagnostic')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '302px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Diagnostic</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_8 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('ALARM', 'proddata')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '242px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">ProdData</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_9 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('ALARM', 'alarm')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '182px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Alarm</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_10 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('13_SubMenus_SEW', 'sew')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '122px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">SEW-Drives</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_11 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('Robot_Kuka', 'robot')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '62px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Robot</span>
+      </button>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_12 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('StyleOverview', 'type')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '0px', top: '2px', width: '100px', height: '52px' }}>
+        <span className="truncate w-full font-sans">Type</span>
+      </button>
       {/* Schematic Trace: 线_1 */}
       <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '0px', top: '418px', width: '97px' }} />
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: ProductionCountIndex={String(liveTags['ProductionCountIndex'] ?? '-')}, Sew_TT_Sel={String(liveTags['Sew_TT_Sel'] ?? '-')}, Robot_index={String(liveTags['Robot_index'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default Screen_10SubMenusComponent;

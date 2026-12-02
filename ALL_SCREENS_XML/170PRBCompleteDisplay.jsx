@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function Screen_170PRBCompleteDisplayComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1313px', height: '673px', minHeight: '673px' }}>
@@ -13,11 +38,11 @@ function Screen_170PRBCompleteDisplayComponent() {
       {/* Siemens Faceplate Modular Container: sequenceControlFaceplate_Lite_1 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '380px', top: '555px', width: '641px', height: '64px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #1</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST170 Infeed Roller Bed Drive (M1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #1]</span>
+          <span className="truncate">[FP: ST170 Infeed Roller Bed Drive (M1)]</span>
         </div>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2 */}
@@ -25,17 +50,17 @@ function Screen_170PRBCompleteDisplayComponent() {
         <span className="truncate">170PRBCompleteDisplay</span>
       </div>
       {/* Action Button: Tec-Unit_LegendᆉY2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1183px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1183px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Siemens Faceplate Modular Container: 面板容器_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1091px', top: '4px', width: '88px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">ST170 Outfeed Roller Bed Drive (M2)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[ST170 Outfeed Roller Bed Drive (M2)]</span>
         </div>
       </div>
       {/* Siemens Graphic View: OPMode1_Blocked */}
@@ -47,7 +72,7 @@ function Screen_170PRBCompleteDisplayComponent() {
         <img src="/tia_graphics/SICAR_Model.png" alt="OPMode3_Foreground_Blocked" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '4px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '4px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Header Label: Title_ScreenOverview_X390_Y2_1 */}
@@ -57,25 +82,27 @@ function Screen_170PRBCompleteDisplayComponent() {
       {/* Siemens Faceplate Modular Container: 面板容器_3 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '217px', top: '276px', width: '163px', height: '70px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #3</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST170 Centering Clamp (S1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #3]</span>
+          <span className="truncate">[FP: ST170 Centering Clamp (S1)]</span>
         </div>
       </div>
       {/* Siemens Faceplate Modular Container: 面板容器_4 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '12px', top: '276px', width: '163px', height: '70px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Station Device #4</span>
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">ST170 Stop Buffer Cylinder (Y1)</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Station Device #4]</span>
+          <span className="truncate">[FP: ST170 Stop Buffer Cylinder (Y1)]</span>
         </div>
+      </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
       </div>
     </div>
   );
 }
-
-export default Screen_170PRBCompleteDisplayComponent;

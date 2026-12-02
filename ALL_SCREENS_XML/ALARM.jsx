@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function ALARMComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1316px', height: '709px', minHeight: '709px' }}>
@@ -19,7 +44,7 @@ function ALARMComponent() {
         <span className="truncate">ALARM</span>
       </div>
       {/* Action Button: Button_Language */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '97px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button_Language')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '97px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Language</span>
       </button>
       {/* Siemens Alarm Control View: acMessages */}
@@ -33,17 +58,19 @@ function ALARMComponent() {
           <div className="flex items-center justify-between p-1 bg-amber-50 text-amber-800 border-l-2 border-amber-500"><span>[WARN] Robot Gripper 190RB02 Pressure Threshold</span><span>08:41:55</span></div>
         </div>
       </div>
-      {/* Header Selector: Txt_AlarmClassFilter */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '5px', top: '66px', width: '160px', height: '31px' }}>
-        <span className="truncate tracking-wide">Txt AlarmClassFilter</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: Txt_AlarmClassFilter */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-medium text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '5px', top: '66px', width: '160px', height: '31px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Action Button: Btn_AlarmClassFilter */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '167px', top: '66px', width: '109px', height: '31px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Btn_AlarmClassFilter')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '167px', top: '66px', width: '109px', height: '31px' }}>
         <span className="truncate w-full text-center">AlarmClassFilter</span>
       </button>
       {/* Action Button: Btn_AlarmCodeView */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1184px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Btn_AlarmCodeView')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1184px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">AlarmCodeView</span>
       </button>
       {/* Siemens Graphic View: Graphic_BlockedRed */}
@@ -53,11 +80,14 @@ function ALARMComponent() {
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '62px', width: '100%' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: AlarmClass_Filter={String(liveTags['AlarmClass_Filter'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default ALARMComponent;

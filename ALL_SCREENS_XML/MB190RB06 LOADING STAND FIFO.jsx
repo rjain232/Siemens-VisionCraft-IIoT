@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function MB190RB06LOADINGSTANDFIFOComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1402px', height: '685px', minHeight: '685px' }}>
@@ -13,7 +38,7 @@ function MB190RB06LOADINGSTANDFIFOComponent() {
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '65px', width: '100%' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '47px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '47px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Siemens Graphic View: OPMode4_Foreground_Blocked */}
@@ -23,11 +48,11 @@ function MB190RB06LOADINGSTANDFIFOComponent() {
       {/* Siemens Faceplate Modular Container: 面板容器_2 */}
       <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1160px', top: '0px', width: '88px', height: '58px' }}>
         <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[9px] font-bold text-[#027AAC] truncate">Device #2</span>
+          <span className="text-[9px] font-bold text-[#027AAC] truncate">Robot Base Interlock Area</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
         </div>
         <div className="flex-1 flex items-center justify-center text-[8px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[Device #2]</span>
+          <span className="truncate">[Robot Base Interlock Area]</span>
         </div>
       </div>
       {/* Header Label: Title_OPOverview_ScreenOverview_X390_Y2 */}
@@ -37,12 +62,14 @@ function MB190RB06LOADINGSTANDFIFOComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_1 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '11px', top: '65px', width: '1240px', height: '580px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #1</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">KUKA Gripper Work Tool</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
+      </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
       </div>
     </div>
   );
 }
-
-export default MB190RB06LOADINGSTANDFIFOComponent;

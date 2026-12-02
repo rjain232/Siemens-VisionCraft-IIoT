@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function ProductionCountSummaryComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1317px', height: '673px', minHeight: '673px' }}>
@@ -13,10 +38,6 @@ function ProductionCountSummaryComponent() {
       {/* Header Label: Casella di testo_26 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '4px', top: '6px', width: '1273px', height: '53px' }}>
         <span className="truncate">Casella di testo 26</span>
-      </div>
-      {/* Header Label: Casella di testo_47 */}
-      <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '881px', height: '49px' }}>
-        <span className="truncate">Casella di testo 47</span>
       </div>
       {/* Header Label: Casella di testo_20 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '50px', width: '97px', height: '99px' }}>
@@ -174,10 +195,6 @@ function ProductionCountSummaryComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '783px', top: '251px', width: '97px', height: '49px' }}>
         <span>0.00</span>
       </div>
-      {/* Header Label: Casella di testo_3 */}
-      <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '881px', height: '49px' }}>
-        <span className="truncate">Casella di testo 3</span>
-      </div>
       {/* Header Label: Casella di testo_28 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '51px', width: '97px', height: '99px' }}>
         <span className="truncate">Casella di testo 28</span>
@@ -334,8 +351,10 @@ function ProductionCountSummaryComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '784px', top: '252px', width: '97px', height: '49px' }}>
         <span>0.00</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default ProductionCountSummaryComponent;

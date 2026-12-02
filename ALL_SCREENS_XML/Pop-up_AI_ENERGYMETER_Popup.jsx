@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function PopupAIENERGYMETERPopupComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '430px', height: '510px', minHeight: '510px' }}>
@@ -12,10 +37,6 @@ function PopupAIENERGYMETERPopupComponent() {
 
       {/* Group Container Rectangle: Background */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '0px', top: '0px', width: '390px', height: '470px' }} />
-      {/* Action Button: Textfeld_Legende */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[10px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1px', top: '1px', width: '388px', height: '25px' }}>
-        <span className="truncate w-full text-center">Legend</span>
-      </button>
       {/* Header Label: Textfeld_11 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '10px', top: '33px', width: '285px', height: '75px' }}>
         <span className="truncate">Textfeld 11</span>
@@ -69,11 +90,13 @@ function PopupAIENERGYMETERPopupComponent() {
         <span className="truncate font-sans">Textfeld 10</span>
       </div>
       {/* Action Button: Cancel_Mode */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '299px', top: '1px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Cancel_Mode')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '299px', top: '1px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Cancel Mode</span>
       </button>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default PopupAIENERGYMETERPopupComponent;

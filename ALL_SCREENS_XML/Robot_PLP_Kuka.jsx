@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function RobotPLPKukaComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1320px', height: '730px', minHeight: '730px' }}>
@@ -30,7 +55,7 @@ function RobotPLPKukaComponent() {
         </div>
       </div>
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Group Container Rectangle: Rectangle Robot Status */}
@@ -118,115 +143,87 @@ function RobotPLPKukaComponent() {
       {/* Group Container Rectangle: Rectangle Clear Style */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '251px', top: '262px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Clear Style */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '252px', top: '263px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Clear Style')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '252px', top: '263px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Clear Style</span>
       </button>
-      {/* Siemens Status LED: Clear Style Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '100px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '251px', top: '140px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '252px', top: '141px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '252px', top: '141px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style1</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock1 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '100px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style2 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '341px', top: '140px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '342px', top: '141px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '342px', top: '141px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style2</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock2 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '100px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style3 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '431px', top: '140px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '432px', top: '141px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '432px', top: '141px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style3</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock3 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '550px', top: '100px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style4 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '521px', top: '140px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style4 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '522px', top: '141px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style4')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '522px', top: '141px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style4</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock4 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '160px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style5 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '611px', top: '140px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style5 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '612px', top: '141px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style5')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '612px', top: '141px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style5</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock5 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '160px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '251px', top: '201px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style6 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '252px', top: '202px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style6')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '252px', top: '202px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style6</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock6 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '160px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style7 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '341px', top: '201px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style7 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '342px', top: '202px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style7')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '342px', top: '202px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style7</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock7 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '550px', top: '160px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style8 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '431px', top: '201px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style8 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '432px', top: '202px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style8')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '432px', top: '202px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style8</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock8 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '100px', top: '220px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style9 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '521px', top: '201px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style9 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '522px', top: '202px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style9')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '522px', top: '202px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style9</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock9 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '220px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Select Style10 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '611px', top: '201px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Select Style10 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '612px', top: '202px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Select Style10')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '612px', top: '202px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Select Style10</span>
       </button>
-      {/* Siemens Status LED: Select Style Interlock10 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '400px', top: '220px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Go Home */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '251px', top: '380px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Home */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '252px', top: '381px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Home')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '252px', top: '381px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Home</span>
       </button>
-      {/* Siemens Status LED: Go Home Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '550px', top: '220px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Go Work */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '341px', top: '380px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Work */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '342px', top: '381px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Work')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '342px', top: '381px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Work</span>
       </button>
-      {/* Siemens Status LED: Go Work Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#16A34A] border-[#166534] border flex items-center justify-center z-20" style={{ left: '100px', top: '280px', width: '100px', height: '30px' }} />
       {/* Group Container Rectangle: Rectangle Go Pounce */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '431px', top: '380px', width: '85px', height: '56px' }} />
       {/* Action Button: Button Go Pounce */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '432px', top: '381px', width: '83px', height: '54px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button Go Pounce')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '432px', top: '381px', width: '83px', height: '54px' }}>
         <span className="truncate w-full text-center">Button Go Pounce</span>
       </button>
-      {/* Siemens Status LED: Go Pounce Interlock */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '250px', top: '280px', width: '100px', height: '30px' }} />
       {/* Diagnostic Row: Text field Select Style */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '241px', top: '103px', width: '465px', height: '31px' }}>
         <span className="truncate font-sans">Text field Select Style</span>
@@ -249,8 +246,6 @@ function RobotPLPKukaComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle TG1_4 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '40px', top: '0px', width: '185px', height: '55px' }} />
-      {/* Group Container Rectangle: Rectangle TGC_4 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '400px', top: '280px', width: '40px', height: '55px' }} />
       {/* Header Label: Text field TG1 Status_4 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '2px', top: '17px', width: '36px', height: '21px' }}>
         <span className="truncate">Text field TG1 Status 4</span>
@@ -273,8 +268,6 @@ function RobotPLPKukaComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle TG1_5 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '40px', top: '0px', width: '185px', height: '55px' }} />
-      {/* Group Container Rectangle: Rectangle TGC_5 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '550px', top: '280px', width: '40px', height: '55px' }} />
       {/* Header Label: Text field TG1 Status_5 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '2px', top: '17px', width: '36px', height: '21px' }}>
         <span className="truncate">Text field TG1 Status 5</span>
@@ -297,8 +290,6 @@ function RobotPLPKukaComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle TG1_6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '40px', top: '0px', width: '185px', height: '55px' }} />
-      {/* Group Container Rectangle: Rectangle TGC_6 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '100px', top: '340px', width: '40px', height: '55px' }} />
       {/* Header Label: Text field TG1 Status_6 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '2px', top: '17px', width: '36px', height: '21px' }}>
         <span className="truncate">Text field TG1 Status 6</span>
@@ -321,8 +312,6 @@ function RobotPLPKukaComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle TG1_7 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '40px', top: '0px', width: '185px', height: '55px' }} />
-      {/* Group Container Rectangle: Rectangle TGC_7 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '250px', top: '340px', width: '40px', height: '55px' }} />
       {/* Header Label: Text field TG1 Status_7 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '2px', top: '17px', width: '36px', height: '21px' }}>
         <span className="truncate">Text field TG1 Status 7</span>
@@ -345,8 +334,6 @@ function RobotPLPKukaComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle TG1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '40px', top: '0px', width: '185px', height: '55px' }} />
-      {/* Group Container Rectangle: Rectangle TGC */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '400px', top: '340px', width: '40px', height: '55px' }} />
       {/* Header Label: Text field TG1 Status */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '2px', top: '17px', width: '36px', height: '21px' }}>
         <span className="truncate">Text field TG1 Status</span>
@@ -367,17 +354,22 @@ function RobotPLPKukaComponent() {
       <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '132px', top: '6px', width: '90px', height: '21px' }}>
         <span className="truncate">Text Field TG1 In Home Pos</span>
       </div>
-      {/* Header Selector: Select NC Locator */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '403px', top: '64px', width: '290px', height: '37px' }}>
-        <span className="truncate tracking-wide">Select NC Locator</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: Select NC Locator */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '403px', top: '64px', width: '290px', height: '37px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Header Label: Title_ScreenOverview_X390_Y2_3 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '384px', top: '5px', width: '510px', height: '57px' }}>
         <span className="truncate">Robot PLP Kuka</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: Constant_1={String(liveTags['Constant_1'] ?? '-')}, Constant_2={String(liveTags['Constant_2'] ?? '-')}, Constant_3={String(liveTags['Constant_3'] ?? '-')}, Constant_4={String(liveTags['Constant_4'] ?? '-')}, Constant_5={String(liveTags['Constant_5'] ?? '-')}, Constant_6={String(liveTags['Constant_6'] ?? '-')}, Constant_7={String(liveTags['Constant_7'] ?? '-')}, Constant_8={String(liveTags['Constant_8'] ?? '-')}, Constant_9={String(liveTags['Constant_9'] ?? '-')}, Constant_10={String(liveTags['Constant_10'] ?? '-')}, Robot_PLP_index={String(liveTags['Robot_PLP_index'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default RobotPLPKukaComponent;

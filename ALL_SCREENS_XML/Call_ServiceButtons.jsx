@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function CallServiceButtonsComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1308px', height: '715px', minHeight: '715px' }}>
@@ -17,40 +42,28 @@ function CallServiceButtonsComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_5 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '0px', top: '33px', width: '622px', height: '206px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #5</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Safety Interlock Guard (S2)</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
-      </div>
-      {/* Header Label: Text box_5 */}
-      <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '622px', height: '30px' }}>
-        <span className="truncate">Text box 5</span>
       </div>
       {/* Siemens Enclosing Station Cell Container: Faceplate container_7 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '0px', top: '33px', width: '622px', height: '206px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #7</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Actuator #7</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
-      </div>
-      {/* Header Label: Text box_7 */}
-      <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '622px', height: '30px' }}>
-        <span className="truncate">Text box 7</span>
       </div>
       {/* Siemens Enclosing Station Cell Container: Faceplate container_8 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '0px', top: '33px', width: '622px', height: '206px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #8</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Actuator #8</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
-      </div>
-      {/* Header Label: Text box_8 */}
-      <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '622px', height: '30px' }}>
-        <span className="truncate">Text box 8</span>
       </div>
       {/* Siemens Enclosing Station Cell Container: Faceplate container_1 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '5px', top: '73px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #1</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Primary Drive Unit (M1)</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -61,7 +74,7 @@ function CallServiceButtonsComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_2 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '645px', top: '73px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #2</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Work Clamping Cylinder (Y1)</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -72,7 +85,7 @@ function CallServiceButtonsComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_3 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '5px', top: '285px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #3</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Home Retract Cylinder (Y2)</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -83,7 +96,7 @@ function CallServiceButtonsComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_4 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '645px', top: '285px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #4</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Part Seating Sensor (S1)</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -92,13 +105,13 @@ function CallServiceButtonsComponent() {
         <span className="truncate font-sans">Text box 4</span>
       </div>
       {/* Action Button: Button_15 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1170px', top: '8px', width: '98px', height: '31px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button_15')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1170px', top: '8px', width: '98px', height: '31px' }}>
         <span className="truncate w-full text-center">15</span>
       </button>
       {/* Siemens Enclosing Station Cell Container: Faceplate container_6 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '5px', top: '496px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #6</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Actuator #6</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -109,7 +122,7 @@ function CallServiceButtonsComponent() {
       {/* Siemens Enclosing Station Cell Container: Faceplate container_9 */}
       <div className="absolute bg-[#ECEFF1]/50 border border-[#B0BEC5] rounded-md shadow-sm flex flex-col p-2 pointer-events-none z-10" style={{ left: '645px', top: '496px', width: '619px', height: '179px' }}>
         <div className="flex items-center justify-between border-b border-[#CFD8DC] pb-1 mb-1 pointer-events-auto">
-          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Device #9</span>
+          <span className="text-[11px] font-bold text-[#37474F] tracking-wide uppercase">Station Actuator #9</span>
           <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" title="Online"></span>
         </div>
       </div>
@@ -117,8 +130,10 @@ function CallServiceButtonsComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '645px', top: '463px', width: '622px', height: '30px' }}>
         <span className="truncate font-sans">Text box 9</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default CallServiceButtonsComponent;

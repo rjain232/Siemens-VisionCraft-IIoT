@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Hmi.Screen.Screen ID="0"><AttributeList><Name>HOME_Screen</Name><Width>1280</Width><Height>800</Height></AttributeList><ObjectList>
+    <Hmi.ScreenItem ID="1"><AttributeList><Name>Graphic view_2</Name><Type>HmiGraphicView</Type><Text></Text><Graphic>Graphic_20</Graphic><Left>0</Left><Top>981</Top><Width>1920</Width><Height>98</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="2"><AttributeList><Name>Button_1</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;BREWHOUSE&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>510</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="3"><AttributeList><Name>Button_3</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;HLT &amp;amp; CLT&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>118</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="4"><AttributeList><Name>Button_4</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;BREWHOUSE&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>-289</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="5"><AttributeList><Name>Button_5</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;BREWHOUSE&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>-773</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="6"><AttributeList><Name>Button_6</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;BREWHOUSE&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>-1257</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="7"><AttributeList><Name>Button_7</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;BREWHOUSE&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>-1741</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="8"><AttributeList><Name>Button_8</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;CELLAR TANKS&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>882</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="9"><AttributeList><Name>Button_9</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;ALARM&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>1256</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="10"><AttributeList><Name>Button_10</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;SETTING&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>1687</Left><Top>997</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="11"><AttributeList><Name>Graphic view_3</Name><Type>HmiGraphicView</Type><Text></Text><Graphic>Graphic_18</Graphic><Left>242</Left><Top>318</Top><Width>1370</Width><Height>329</Height></AttributeList></Hmi.ScreenItem>
+    <Hmi.ScreenItem ID="12"><AttributeList><Name>Graphic view_1</Name><Type>HmiGraphicView</Type><Text></Text><Graphic>Graphic_20</Graphic><Left>-1</Left><Top>1</Top><Width>1920</Width><Height>76</Height></AttributeList></Hmi.ScreenItem>
+  </ObjectList></Hmi.Screen.Screen>
+</Document>

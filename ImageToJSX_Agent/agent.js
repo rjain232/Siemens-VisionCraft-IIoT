@@ -667,12 +667,12 @@ function sanitizeAndCompileAST(rawCode) {
 
     ${code}
 
-    window.__LatestGeneratedComponent = function SafeWrappedScreen() {
+    window.__LatestGeneratedComponent = function SafeWrappedScreen(props) {
       const Comp = (typeof ${compName} !== 'undefined') ? ${compName} : (typeof GeneratedScreen !== 'undefined' ? GeneratedScreen : null);
       if (!Comp) {
         return React.createElement('div', { className: 'p-4 text-amber-500 text-xs font-mono' }, 'Component definition not found.');
       }
-      return React.createElement(SafeErrorBoundary, null, React.createElement(Comp));
+      return React.createElement(SafeErrorBoundary, null, React.createElement(Comp, props));
     };
   `;
   

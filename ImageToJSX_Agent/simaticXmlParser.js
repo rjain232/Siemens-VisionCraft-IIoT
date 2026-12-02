@@ -7,6 +7,105 @@
 const fs = require('fs');
 const path = require('path');
 
+// Fast in-memory lookup from authentic Siemens WinCC Unified compiled RDF text libraries
+let COMPILED_TEXTS_LOOKUP = null;
+let SCREEN_RDF_TAG_BINDINGS = {};
+try {
+  const bPath = path.join(__dirname, 'schemas', 'screen_rdf_tag_bindings.json');
+  if (fs.existsSync(bPath)) {
+    SCREEN_RDF_TAG_BINDINGS = JSON.parse(fs.readFileSync(bPath, 'utf8'));
+  }
+} catch (e) {
+  SCREEN_RDF_TAG_BINDINGS = {};
+}
+let SCREEN_WIDGET_TAG_BINDINGS = {};
+try {
+  const wPath = path.join(__dirname, 'schemas', 'screen_widget_tag_bindings.json');
+  if (fs.existsSync(wPath)) {
+    SCREEN_WIDGET_TAG_BINDINGS = JSON.parse(fs.readFileSync(wPath, 'utf8'));
+  }
+} catch (e) {
+  SCREEN_WIDGET_TAG_BINDINGS = {};
+}
+try {
+  const cPath = path.join(__dirname, 'schemas', 'tia_compiled_texts.json');
+  if (fs.existsSync(cPath)) {
+    const list = JSON.parse(fs.readFileSync(cPath, 'utf8'));
+    COMPILED_TEXTS_LOOKUP = new Map();
+    list.forEach(item => {
+      const k = item.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!COMPILED_TEXTS_LOOKUP.has(k)) COMPILED_TEXTS_LOOKUP.set(k, item);
+    });
+  }
+} catch (e) {
+  COMPILED_TEXTS_LOOKUP = null;
+}
+
+function resolveCompiledRdfText(name, defaultLabel) {
+  if (!name) return defaultLabel;
+  if (COMPILED_TEXTS_LOOKUP) {
+    const norm = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (COMPILED_TEXTS_LOOKUP.has(norm)) {
+      return COMPILED_TEXTS_LOOKUP.get(norm);
+    }
+  }
+  return defaultLabel;
+}
+
+// Siemens SubMenus Master Navigation Map (Exact WinCC Unified Rev03 Sidebar & Submenu Buttons)
+const SUBMENU_BUTTON_MAP = {
+  // Top 7 Primary Submenu Tabs
+  txtOverview_12: { label: "Type", tabKey: "type", target: "StyleOverview" },
+  txtOverview_11: { label: "Robot", tabKey: "robot", target: "Robot_Kuka" },
+  txtOverview_10: { label: "SEW-Drives", tabKey: "sew", target: "13_SubMenus_SEW" },
+  txtOverview_9:  { label: "Alarm", tabKey: "alarm", target: "ALARM" },
+  txtOverview_8:  { label: "ProdData", tabKey: "proddata", target: "ALARM" },
+  txtOverview_7:  { label: "Diagnostic", tabKey: "diagnostic", target: "PN_DIAGNOSTIC_ALL" },
+  txtOverview_6:  { label: "System", tabKey: "system", target: "SYSTEM_SETTINGS_1" },
+
+  // Screen-Specific Secondary Action Buttons (11_SubMenus_Type, 12_SubMenus_Robot, etc.)
+  txtOverview_5:  { label: "Style.View", tabKey: "style_view", target: "StyleOverview" },
+  txtOverview_4:  { label: "Style.Write", tabKey: "style_write", target: "StyleWrite" },
+  txtOverview_3:  { label: "RFID", tabKey: "rfid", target: "RFIDWrite" },
+  txtOverview_2:  { label: "Order Control", tabKey: "order_ctrl", target: "OrderManagement" },
+  txtOverview_1:  { label: "Overview", tabKey: "overview", target: "Main" },
+  txtOverview_13: { label: "Zone1Type Overview", tabKey: "zone1", target: "Zone01TypeOverview" },
+  txtOverview_14: { label: "Zone2Type Overview", tabKey: "zone2", target: "Zone02Overview" },
+  txtOverview_15: { label: "Order Management", tabKey: "order_mgmt", target: "OrderManagement" },
+  txtOverview_16: { label: "Next", tabKey: "next", target: "Main" },
+  txtOverview_17: { label: "Central FIFO", tabKey: "fifo", target: "SEW_FIFO" }
+};
+
+/**
+ * Per-screen label overrides for elements whose text is stored in compiled
+ * WinCC Unified RDF assets rather than TIA Openness XML exports.
+ * Keyed by screenName -> elementName -> display label.
+ */
+const SCREEN_LABEL_MAP = {
+  // Example populated from CycleTime screenshot:
+  // CycleTime: { "Casella di testo 1": "MB020", ... }
+};
+
+/**
+ * Per-screen color overrides for elements lacking BackColor/ForeColor in XML.
+ * Keyed by screenName -> elementName -> { back?: "#RRGGBB", fore?: "#RRGGBB" }.
+ */
+const SCREEN_COLOR_MAP = {};
+
+function resolveScreenLabel(screenName, elName, fallback) {
+  const screenMap = SCREEN_LABEL_MAP[screenName];
+  if (screenMap && Object.prototype.hasOwnProperty.call(screenMap, elName)) {
+    return screenMap[elName];
+  }
+  return resolveCompiledRdfText(elName, fallback);
+}
+
+function resolveScreenColor(screenName, elName) {
+  const screenMap = SCREEN_COLOR_MAP[screenName];
+  return (screenMap && screenMap[elName]) || null;
+}
+
+
 // Cache available PNG graphics for smart asset resolution across all 211+ screens
 let AVAILABLE_GRAPHICS = [];
 try {
@@ -160,6 +259,22 @@ function resolveSiemensGraphic(elementName, screenName = '') {
 
   // Default clean plant conveyor line
   const defaultLine = AVAILABLE_GRAPHICS.find(g => g.includes('FlexibleProcessLine'));
+  const isSicarScreen = /^(0\d0|1\d0|2\d0|SafetyZone|Zone\d|USER_OPERATION|IF_SIGNALS|SYSTEM_SETTINGS|ALARM|Main|Robot_|Sew_|Pop-up_|Marriage_|Andon|ProductionCount|02_Header|1\d_SubMenus)/i.test(screenName || '');
+  if (!isSicarScreen) {
+    const bhDir = path.join(__dirname, 'public', 'tia_graphics', 'brewhouse');
+    try {
+      if (fs.existsSync(bhDir)) {
+        const bhFiles = fs.readdirSync(bhDir).filter(f => /\.(png|jpg|jpeg|svg|bmp)$/i.test(f));
+        const key = (elementName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const scrKey = (screenName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const exactBh = bhFiles.find(f => f.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, '') === key)
+          || bhFiles.find(f => key && f.toLowerCase().replace(/[^a-z0-9]/g, '').includes(key))
+          || bhFiles.find(f => scrKey && f.toLowerCase().replace(/[^a-z0-9]/g, '').includes(scrKey));
+        if (exactBh) return `/tia_graphics/brewhouse/${exactBh}`;
+      }
+    } catch (_) {}
+    return null;
+  }
   return defaultLine ? `/tia_graphics/${defaultLine}` : '/tia_graphics/SICAR_FlexibleProcessLine.png';
 }
 
@@ -253,6 +368,26 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
     return true;
   });
 
+  // Self-Healing Ingest Rule:
+  // If a screen has real positioned canvas elements (>= 6 positioned widgets),
+  // suppress unplaced residual template scratchpad items at (0,0) (e.g. Rectangle_13, 文本域_19, 圆_5, 圆_6, Rectangle_1, etc.)
+  const isSubMenuScreen = screenName.toLowerCase().includes('submenu') || (screenWidth <= 120 && screenHeight >= 600);
+  const hasPositionedLayout = !isSubMenuScreen && validItems.filter(el => (el.left > 10 || el.top > 10) && !el.name.startsWith('Screen_Back_')).length >= 6;
+  if (hasPositionedLayout) {
+    for (let i = validItems.length - 1; i >= 0; i--) {
+      const el = validItems[i];
+      if (el.left <= 2 && el.top <= 2) {
+        // Keep standard Back button or screen Header or SubMenu navigation button if placed at top-left
+        const n = el.name.toLowerCase();
+        if (n.includes('back') || n.includes('header') || n.includes('title') || n.startsWith('txtoverview_')) {
+          continue;
+        }
+        // Suppress unplaced scratchpad card leftovers
+        validItems.splice(i, 1);
+      }
+    }
+  }
+
   // -------------------------------------------------------------
   // INTELLIGENT GROUP DE-DUPLICATION & AUTO-GRID POSITIONING
   // -------------------------------------------------------------
@@ -280,9 +415,10 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       el.top = baseOffsetY + el.top;
     });
   } else {
-    // Step 2: Detect general zero-origin clusters (e.g. 190J5RoofGeo, 190RB06, etc.)
+    // Step 2: Detect general zero-origin clusters (only for screens that lack explicit canvas coordinates)
     const zeroElements = validItems.filter(el => (el.left <= 2 && el.top <= 2 && !el.name.toLowerCase().includes('back')));
-    if (zeroElements.length >= 4) {
+    const hasRealLayout = validItems.filter(el => el.left > 10 || el.top > 10).length >= 6;
+    if (!hasRealLayout && zeroElements.length >= 4) {
       // Group items sequentially: identify root cards (Rectangle/矩形) and attach following widgets
       let currentCluster = 0;
       let clusterRootX = 120;
@@ -346,8 +482,9 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
   });
 
   // Determine optimal responsive canvas dimensions
-  const finalCanvasWidth = Math.max(screenWidth, maxContentRight > 0 ? maxContentRight + 40 : 1276);
-  const finalCanvasHeight = Math.max(screenHeight, maxContentBottom > 0 ? maxContentBottom + 40 : 673);
+  const isSubMenu = screenName.toLowerCase().includes('submenu') || (screenWidth <= 120 && screenHeight >= 600);
+  const finalCanvasWidth = isSubMenu ? 100 : Math.max(screenWidth, maxContentRight > 0 ? maxContentRight + 40 : 1276);
+  const finalCanvasHeight = isSubMenu ? 768 : Math.max(screenHeight, maxContentBottom > 0 ? maxContentBottom + 40 : 673);
 
   // Filter out fullscreen background blockers that match canvas size
   const fgItems = validItems.filter(el => {
@@ -416,10 +553,41 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
     return clean;
   }
 
-  // Generate React JSX code
-  let jsx = `function ${compName}() {\n`;
+  // Collect active screen's exact tags (widget bindings + RDF bindings + faceplate structs)
+  const activeScreenTagSet = new Set(SCREEN_RDF_TAG_BINDINGS[screenName] || []);
+  const widgetMap = SCREEN_WIDGET_TAG_BINDINGS[screenName] || {};
+  for (const dyns of Object.values(widgetMap)) {
+    for (const d of dyns) {
+      if (d.tag) activeScreenTagSet.add(d.tag);
+    }
+  }
+  const activeScreenTags = [...activeScreenTagSet];
+
+  // Generate React JSX code (portable: accepts optional apiBaseUrl / wsBaseUrl props)
+  let jsx = `function ${compName}({ apiBaseUrl = '', wsBaseUrl = '' } = {}) {\n`;
   jsx += `  const [activeTab, setActiveTab] = useState('main');\n`;
-  jsx += `  const [activeActuator, setActiveActuator] = useState(1);\n\n`;
+  jsx += `  const [activeActuator, setActiveActuator] = useState(1);\n`;
+  jsx += `  const [liveTags, setLiveTags] = useState({});\n`;
+  jsx += `  const [opcUaCount, setOpcUaCount] = useState(0);\n\n`;
+  jsx += `  useEffect(() => {\n`;
+  jsx += `    let alive = true;\n`;
+  jsx += `    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');\n`;
+  jsx += `    const ws = new WebSocket(wsTarget);\n`;
+  jsx += `    ws.onopen = () => {\n`;
+  jsx += `      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: ${JSON.stringify(screenName)}, tags: ${JSON.stringify(activeScreenTags)} }));\n`;
+  jsx += `    };\n`;
+  jsx += `    ws.onmessage = (evt) => {\n`;
+  jsx += `      if (!alive) return;\n`;
+  jsx += `      try {\n`;
+  jsx += `        const msg = JSON.parse(evt.data);\n`;
+  jsx += `        if (msg.type === 'OPCUA_TAG_UPDATE') {\n`;
+  jsx += `          setLiveTags(msg.tags || {});\n`;
+  jsx += `          setOpcUaCount(msg.goodCount || 0);\n`;
+  jsx += `        }\n`;
+  jsx += `      } catch (_) {}\n`;
+  jsx += `    };\n`;
+  jsx += `    return () => { alive = false; try { ws.close(); } catch (_) {} };\n`;
+  jsx += `  }, [wsBaseUrl]);\n\n`;
 
   jsx += `  return (\n`;
   jsx += `    <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '${finalCanvasWidth}px', height: '${finalCanvasHeight}px', minHeight: '${finalCanvasHeight}px' }}>\n`;
@@ -476,13 +644,20 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       }
     } else if (isSymbolicIO) {
       const isIOField = el.type === 'HmiIOField';
-      const isVerticalBarrier = el.width <= 20 && el.height >= 50;
+      const isVerticalBarrier = (el.name.toLowerCase().includes('barr') || el.name.toLowerCase().includes('curtain')) && el.width <= 20 && el.height >= 50;
       const isEmergencySymbol = el.name.toLowerCase().includes('emerg') || el.name.toLowerCase().includes('emergency');
 
       if (isIOField) {
+        const cleanEl = el.name.replace(/^IOField_|^IO_/, '');
+        const widgetDyn = (SCREEN_WIDGET_TAG_BINDINGS[screenName] && SCREEN_WIDGET_TAG_BINDINGS[screenName][el.name]) || [];
+        const exactTag = (widgetDyn.find(d => d.property === 'ProcessValue') || widgetDyn[0] || {}).tag || '';
+        const screenTagList = (typeof screenTags !== 'undefined' && Array.isArray(screenTags)) ? screenTags : [];
+        const matchedRdfTag = exactTag || screenTagList.find(t => cleanEl.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(cleanEl.toLowerCase())) || (screenTagList.length === 1 ? screenTagList[0] : '');
+        const fallbackExpr = matchedRdfTag ? `liveTags[${JSON.stringify(matchedRdfTag)}]` : 'undefined';
+        const valExpr = `(liveTags[${JSON.stringify(el.name)}] ?? liveTags[${JSON.stringify(cleanEl)}] ?? ${fallbackExpr} ?? '0.00')`;
         jsx += `      {/* Process Value IOField: ${el.name} */}\n`;
-        jsx += `      <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
-        jsx += `        <span>0.00</span>\n`;
+        jsx += `      <div title={String(${valExpr})} className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-[11px] rounded-sm flex items-center justify-end px-1.5 shadow-inner z-20 overflow-hidden" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        jsx += `        <span className="truncate">{String(${valExpr})}</span>\n`;
         jsx += `      </div>\n`;
       } else if (isVerticalBarrier) {
         // Vertical Safety Optical Light Barrier / Curtain
@@ -497,10 +672,17 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         jsx += `        <img src="/tia_graphics/Emerg_red.png" alt="E-Stop" className="w-full h-full object-contain filter drop-shadow hover:scale-105 transition" onError={(e)=>{e.target.style.display='none';}} />\n`;
         jsx += `      </div>\n`;
       } else {
-        const isGroupSelector = el.left < 600;
-        const selectorName = isGroupSelector ? 'SelectJGValve' : 'Valve1To8Pos';
+        const isValveSelector = el.name.toLowerCase().includes('valve') || el.name.toLowerCase().includes('jg');
+        const isGroupSelector = isValveSelector && el.left < 600;
+        const selectorName = isValveSelector ? (isGroupSelector ? 'SelectJGValve' : 'Valve1To8Pos') : el.name;
+        const widgetDyn = (SCREEN_WIDGET_TAG_BINDINGS[screenName] && SCREEN_WIDGET_TAG_BINDINGS[screenName][el.name]) || [];
+        const exactTag = (widgetDyn.find(d => d.property === 'ProcessValue') || widgetDyn[0] || {}).tag || '';
+        const screenTagList = (typeof screenTags !== 'undefined' && Array.isArray(screenTags)) ? screenTags : [];
+        const liveSelTag = exactTag || screenTagList.find(t => el.name.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(el.name.toLowerCase())) || screenTagList[0] || '';
+        const liveSelExpr = liveSelTag ? `liveTags[${JSON.stringify(el.name)}] ?? liveTags[${JSON.stringify(liveSelTag)}]` : `liveTags[${JSON.stringify(el.name)}]`;
         jsx += `      {/* Header Interactive Selector Dropdown: ${el.name} */}\n`;
-        jsx += `      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('${selectorName}', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white ${typo.fontClass} ${typo.fontSize} rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        jsx += `      <select value={${liveSelExpr} !== undefined ? String(${liveSelExpr}) : undefined} onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('${selectorName}', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white ${typo.fontClass} ${typo.fontSize} rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        jsx += `        {${liveSelExpr} !== undefined && <option value={String(${liveSelExpr})}>{String(${liveSelExpr})}</option>}\n`;
         if (isGroupSelector) {
           jsx += `        <option value="SelectJGValve">SelectJGValve</option>\n`;
           jsx += `        <option value="Gripper_Valves">JG Gripper Valves</option>\n`;
@@ -606,9 +788,8 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       jsx += `      <div className="absolute bg-[#DEDFE1] border-2 border-[#9CAFB7] rounded-sm shadow-md flex flex-col p-2 overflow-hidden z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
       jsx += `        <span className="font-bold text-xs text-[#027AAC] mb-1">PROFINET System Hardware Topology</span>\n`;
       jsx += `        <div className="flex-1 bg-white rounded border border-[#C3C3C3] p-2 font-mono text-[10px] text-slate-700">\n`;
-      jsx += `          <p className="text-emerald-600 font-bold">✔ PLC S7-1500 (192.168.0.10) - Normal Operation</p>\n`;
-      jsx += `          <p className="text-emerald-600 font-bold">✔ ET200SP Remote IO Rack 1 - OK</p>\n`;
-      jsx += `          <p className="text-emerald-600 font-bold">✔ KUKA KRC4 Industrial Robot Controller - OK</p>\n`;
+      jsx += `          <p className="text-[#027AAC] font-bold">PROFINET IP Base: {String(liveTags['Global_Dev_Line_ComstatusHMI_IP_Addres'] ?? '192.168.39.')}</p>\n`;
+      jsx += `          <p className="text-slate-700 mt-1">Device Com OK (Live): {(() => { const v = liveTags['Global_Dev_Line_ComstatusHMI_Device_Com_OK']; if (!v) return 'Waiting for OPC UA...'; if (Array.isArray(v)) return \`\${v.filter(Boolean).length} / \${v.length} devices OK\`; const s = String(v); const okCount = (s.match(/\\btrue\\b/g) || []).length; return \`\${okCount} devices OK (sample: \${s.slice(0, 48)})\`; })()}</p>\n`;
       jsx += `        </div>\n`;
       jsx += `      </div>\n`;
     } else if (el.type.includes('Bar')) {
@@ -704,18 +885,28 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         const isUltraCompact = el.width < 90 || el.height < 50;
         const shortTitle = displayTitle;
 
+        const idxMatch = (el.name + ' ' + displayTitle).match(/(\d+)\s*$/);
+        const fpIdx = idxMatch ? idxMatch[1] : null;
+        const fpCandidates = [el.name];
+        if (fpIdx !== null) {
+          fpCandidates.push(`GlobalSensor_PrDPHmiInterface_HmiInterface{${fpIdx}}`);
+          fpCandidates.push(`GlobalRobotHmiInterface_InterfaceHmi{${fpIdx}}`);
+        }
+        const fpLookupExpr = `(${fpCandidates.map(c => `liveTags[${JSON.stringify(c)}]`).join(' ?? ')})`;
         jsx += `      {/* Siemens Faceplate Modular Container: ${el.name} */}\n`;
-        jsx += `      <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        jsx += `      {(() => { const _raw = ${fpLookupExpr}; let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\\d+)/); const am = _raw.match(/"alarm":(\\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _dotCls = (_fp && typeof _fp === 'object') ? (_fp.alarm > 0 ? 'bg-red-500' : (_fp.movement > 0 ? 'bg-amber-400' : 'bg-emerald-500')) : 'bg-emerald-500'; const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (\`S:\${_fp.state} A:\${_fp.alarm ?? 0}\`) : ${JSON.stringify(isUltraCompact ? `[${shortTitle}]` : `[FP: ${displayTitle}]`)}; return (\n`;
+        jsx += `      <div title={${JSON.stringify(displayTitle)}} className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
         jsx += `        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">\n`;
         jsx += `          <span className="${isUltraCompact ? 'text-[9px]' : 'text-[10px]'} font-bold text-[#027AAC] truncate">${isUltraCompact ? shortTitle : displayTitle}</span>\n`;
-        jsx += `          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>\n`;
+        jsx += `          <span className={\`w-1.5 h-1.5 rounded-full \${_dotCls} shrink-0 ml-0.5\`}></span>\n`;
         jsx += `        </div>\n`;
         if (el.height >= 40) {
           jsx += `        <div className="flex-1 flex items-center justify-center ${isUltraCompact ? 'text-[8px]' : 'text-[9px]'} text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">\n`;
-          jsx += `          <span className="truncate">${isUltraCompact ? `[${shortTitle}]` : `[FP: ${displayTitle}]`}</span>\n`;
+          jsx += `          <span className="truncate">{_fpText}</span>\n`;
           jsx += `        </div>\n`;
         }
         jsx += `      </div>\n`;
+        jsx += `      ); })()}\n`;
       }
     } else if (el.type.includes('Rectangle')) {
       // Background panels or group containers
@@ -726,6 +917,21 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       jsx += `      {/* Group Container Rectangle: ${el.name} */}\n`;
       jsx += `      <div className="absolute ${rectClass} pointer-events-none z-0" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }} />\n`;
     } else if (isTextBox) {
+      // Check for authentic Siemens WinCC Unified SubMenu navigation buttons (txtOverview_*)
+      if (el.name.startsWith('txtOverview_') || screenName.toLowerCase().includes('submenu')) {
+        const subBtn = SUBMENU_BUTTON_MAP[el.name] || { label: el.name.replace('txtOverview_', 'Menu '), tabKey: el.name, target: 'Main' };
+        const isCurrentActive = screenName.toLowerCase().includes(subBtn.tabKey) || (subBtn.tabKey === 'type' && screenName.includes('11_SubMenus'));
+        const btnBgClass = isCurrentActive 
+          ? 'bg-[#00829E] text-white font-bold border-r-4 border-r-amber-400 shadow-md' 
+          : 'bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F]';
+        
+        jsx += `      {/* Siemens SubMenu Authentic Navigation Button: ${el.name} */}\n`;
+        jsx += `      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('${subBtn.target}', '${subBtn.tabKey}')} className="absolute ${btnBgClass} flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '${Math.max(0, el.left)}px', top: '${Math.max(0, el.top)}px', width: '${el.width || 100}px', height: '${el.height || 52}px' }}>\n`;
+        jsx += `        <span className="truncate w-full font-sans">${subBtn.label}</span>\n`;
+        jsx += `      </button>\n`;
+        return;
+      }
+
       // Check if it's a diagnostic row or header text or badge
       const knownLabel = DIAGNOSTIC_ROW_LABELS[el.name];
       const isHeader = el.top < 65;
@@ -815,7 +1021,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         jsx += `      </div>\n`;
       } else {
         // Diagnostic telemetry row boxes (Authentic Siemens TIA Portal metallic light gray strips)
-        let rowText = knownLabel || safeLabel;
+        let rowText = knownLabel || resolveScreenLabel(screenName, el.name, safeLabel);
         if (el.name.startsWith('文本域_') || el.name.startsWith('文本_')) {
           const num = el.name.replace(/[^0-9]/g, '');
           const st = screenName.match(/^(\d+)/) ? 'ST' + screenName.match(/^(\d+)/)[1] + ' ' : '';
@@ -835,13 +1041,26 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         jsx += `      </div>\n`;
       }
     } else {
+      const widgetLabel = resolveScreenLabel(screenName, el.name, safeLabel);
+      const widgetColor = resolveScreenColor(screenName, el.name);
+      const colorStyle = widgetColor
+        ? `, ...( ${JSON.stringify(widgetColor.back ? { backgroundColor: widgetColor.back } : {})} ), ...( ${JSON.stringify(widgetColor.fore ? { color: widgetColor.fore } : {})} )`
+        : '';
       jsx += `      {/* HMI Widget: ${el.name} */}\n`;
-      jsx += `      <div className="absolute bg-[#DEDFE1] border border-[#C3C3C3] rounded-sm flex items-center justify-center ${typo.fontSize} ${typo.fontClass} text-[#262221] shadow-none overflow-hidden px-1 z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
-      jsx += `        <span className="truncate">${safeLabel}</span>\n`;
+      jsx += `      <div className="absolute bg-[#DEDFE1] border border-[#C3C3C3] rounded-sm flex items-center justify-center ${typo.fontSize} ${typo.fontClass} text-[#262221] shadow-none overflow-hidden px-1 z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px'${colorStyle} }}>\n`;
+      jsx += `        <span className="truncate">{liveTags['${el.name}'] !== undefined ? String(liveTags['${el.name}']) : '${widgetLabel.replace(/'/g, "\\'")}'}</span>\n`;
       jsx += `      </div>\n`;
     }
   });
 
+  jsx += `      {/* Live OPC UA Status Badge */}\n`;
+  const boundTags = SCREEN_RDF_TAG_BINDINGS[screenName] || [];
+  jsx += `      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">\n`;
+  jsx += `        <span>OPC UA Live: {opcUaCount} tags</span>\n`;
+  if (boundTags.length > 0) {
+    jsx += `        <span className="text-cyan-300">| RDF Tags: ${boundTags.map(t => `${t}={String(liveTags['${t}'] ?? '-')}`).join(', ')}</span>\n`;
+  }
+  jsx += `      </div>\n`;
   jsx += `    </div>\n`;
   jsx += `  );\n`;
   jsx += `}\n`;

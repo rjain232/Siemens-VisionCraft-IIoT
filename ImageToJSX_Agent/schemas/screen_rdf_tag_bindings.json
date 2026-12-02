@@ -1,0 +1,126 @@
+{
+  "Main": [
+    "interfaceHmi",
+    "PanelInitialized"
+  ],
+  "SafetyZone12Overview": [
+    "interfaceHmi",
+    "Robot_PLP_index",
+    "Robot_index"
+  ],
+  "020FX1Layout": [
+    "Index_ Valve1To8Diag",
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No",
+    "Robot_PLP_index"
+  ],
+  "020FX1Layout_Lifter": [
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No"
+  ],
+  "020Rollerup": [
+    "HMI_No"
+  ],
+  "025FX1Layout": [
+    "Index_ Valve1To8Diag",
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No"
+  ],
+  "025FX1Gap_Sensor_Layout": [
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No"
+  ],
+  "025Rollerup": [
+    "HMI_No"
+  ],
+  "030FX1Layout": [
+    "Index_ Valve1To8Diag",
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No",
+    "Robot_PLP_index"
+  ],
+  "030FX1Layout_Lifter": [
+    "Index_ Valve",
+    "GlobalManualSelDB_ManualSelect",
+    "Index_ Valve1To8",
+    "HMI_No"
+  ],
+  "030Rollerup": [
+    "HMI_No"
+  ],
+  "Rollerup": [
+    "HMI_No"
+  ],
+  "Zone02Overview": [
+    "interfaceHmi",
+    "Robot_PLP_index",
+    "Robot_index"
+  ],
+  "02_Header": [
+    "GlobalInterfaceglobalHmi",
+    "GlobalData_Silencers",
+    "interfaceHmi",
+    "interfaceHmipushButtonBitCoded",
+    "OPMode_OnOff_Selected",
+    "HMI_No"
+  ],
+  "10_SubMenus": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "11_SubMenus_Type": [
+    "Sew_TT_Sel",
+    "Local_Flag",
+    "Robot_index"
+  ],
+  "12_SubMenus_Robot": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "13_SubMenus_SEW": [
+    "Sew_TT_Sel",
+    "Sew_PRB_Sel",
+    "Sew_LifterTp_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "14_SubMenus_Alarm": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "15_SubMenus_ProductionData": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "16_SubMenus_Diagnostic": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ],
+  "17_SubMenus_SystemSettings": [
+    "Sew_TT_Sel",
+    "Robot_index",
+    "ProductionCount",
+    "ProductionCountIndex"
+  ]
+}

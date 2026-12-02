@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function RFIDWriteComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1403px', height: '673px', minHeight: '673px' }}>
@@ -12,25 +37,30 @@ function RFIDWriteComponent() {
 
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '68px', width: '100%' }} />
-      {/* Header Selector: 符号 IO 域_1 */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '451px', top: '27px', width: '475px', height: '42px' }}>
-        <span className="truncate tracking-wide">Symbol IO Field 1</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: 符号 IO 域_1 */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '451px', top: '27px', width: '475px', height: '42px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '3px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '3px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
-      {/* Header Label: txtOverview_3 */}
-      <div className="absolute bg-transparent text-[#262221] font-bold text-sm flex items-center justify-center px-1.5 z-20" style={{ left: '1185px', top: '3px', width: '90px', height: '60px' }}>
-        <span className="truncate">txtOverview 3</span>
-      </div>
+      {/* Siemens SubMenu Authentic Navigation Button: txtOverview_3 */}
+      <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('RFIDWrite', 'rfid')} className="absolute bg-[#00829E] text-white font-bold border-r-4 border-r-amber-400 shadow-md flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '1185px', top: '3px', width: '90px', height: '60px' }}>
+        <span className="truncate w-full font-sans">RFID</span>
+      </button>
       {/* Header Label: Title_OPMode1_ScreenOverview_X390_Y2 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '439px', top: '-2px', width: '500px', height: '30px' }}>
         <span className="truncate">Title OPMode1 ScreenOverview X390 Y2</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: RFID_Flag={String(liveTags['RFID_Flag'] ?? '-')}, RFID_RFID_Indentification={String(liveTags['RFID_RFID_Indentification'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default RFIDWriteComponent;

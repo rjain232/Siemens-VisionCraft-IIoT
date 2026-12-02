@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function RobotCollisionComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1314px', height: '706px', minHeight: '706px' }}>
@@ -19,7 +44,7 @@ function RobotCollisionComponent() {
       {/* Group Container Rectangle: 矩形_6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '6px', top: '69px', width: '1262px', height: '597px' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Siemens Graphic View: Graphic view_4 */}
@@ -72,10 +97,6 @@ function RobotCollisionComponent() {
       </div>
       {/* Group Container Rectangle: Rectangle_2 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '8px', top: '5px', width: '164px', height: '111px' }} />
-      {/* Diagnostic Row: Text_13 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '140px', height: '35px' }}>
-        <span className="truncate font-sans">Text 13</span>
-      </div>
       {/* Header Label: Text_14 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '31px', top: '26px', width: '123px', height: '35px' }}>
         <span className="truncate">Text 14</span>
@@ -96,10 +117,6 @@ function RobotCollisionComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '21px', top: '35px', width: '17px', height: '17px' }} />
       {/* Group Container Rectangle: Rectangle_7 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '8px', top: '5px', width: '161px', height: '111px' }} />
-      {/* Diagnostic Row: Text_33 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '140px', height: '35px' }}>
-        <span className="truncate font-sans">Text 33</span>
-      </div>
       {/* Header Label: Text_34 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '32px', top: '26px', width: '121px', height: '35px' }}>
         <span className="truncate">Text 34</span>
@@ -120,10 +137,6 @@ function RobotCollisionComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '18px', top: '89px', width: '17px', height: '17px' }} />
       {/* Group Container Rectangle: Rectangle_1 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '8px', top: '5px', width: '164px', height: '111px' }} />
-      {/* Diagnostic Row: Text_9 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '140px', height: '35px' }}>
-        <span className="truncate font-sans">Text 9</span>
-      </div>
       {/* Header Label: Text_10 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '31px', top: '26px', width: '123px', height: '35px' }}>
         <span className="truncate">Text 10</span>
@@ -144,10 +157,6 @@ function RobotCollisionComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '20px', top: '35px', width: '17px', height: '17px' }} />
       {/* Group Container Rectangle: Rectangle_6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '8px', top: '5px', width: '164px', height: '111px' }} />
-      {/* Diagnostic Row: Text_29 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '140px', height: '35px' }}>
-        <span className="truncate font-sans">Text 29</span>
-      </div>
       {/* Header Label: Text_30 */}
       <div className="absolute bg-transparent text-[#262221] font-bold text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '31px', top: '26px', width: '123px', height: '35px' }}>
         <span className="truncate">Text 30</span>
@@ -166,8 +175,10 @@ function RobotCollisionComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '20px', top: '62px', width: '17px', height: '17px' }} />
       {/* Group Container Rectangle: 矩形_3 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '20px', top: '89px', width: '17px', height: '17px' }} />
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default RobotCollisionComponent;

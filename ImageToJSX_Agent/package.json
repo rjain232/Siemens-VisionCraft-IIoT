@@ -17,6 +17,8 @@
     "fast-xml-parser": "^5.11.2",
     "lucide-react": "^1.61.0",
     "multer": "^1.4.5-lts.1",
+    "node-opcua": "^2.187.34",
+    "nodes7": "^0.3.18",
     "sucrase": "^3.35.1",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"

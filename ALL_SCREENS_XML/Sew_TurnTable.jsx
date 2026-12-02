@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function SewTurnTableComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1320px', height: '712px', minHeight: '712px' }}>
@@ -14,15 +39,17 @@ function SewTurnTableComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '197px', top: '72px', width: '248px', height: '590px' }} />
       {/* Group Container Rectangle: Rectangle_3 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '451px', top: '72px', width: '248px', height: '585px' }} />
-      {/* Header Selector: 符号 IO 域_7 */}
-      <div className="absolute bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-between px-2.5 shadow-sm cursor-pointer hover:bg-[#027AAC] transition z-20" style={{ left: '390px', top: '6px', width: '500px', height: '41px' }}>
-        <span className="truncate tracking-wide">Symbol IO Field 7</span>
-        <span className="text-[9px] text-white/90 ml-1">▼</span>
-      </div>
+      {/* Header Interactive Selector Dropdown: 符号 IO 域_7 */}
+      <select onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('SelectJGValve', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '390px', top: '6px', width: '500px', height: '41px' }}>
+        <option value="SelectJGValve">SelectJGValve</option>
+        <option value="Gripper_Valves">JG Gripper Valves</option>
+        <option value="Lifter_Valves">JG Lifter Valves</option>
+        <option value="Clamp_Valves">JG Clamping Valves</option>
+      </select>
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '65px', width: '100%' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Diagnostic Row: Text_DigitalOutputs_30 */}
@@ -45,46 +72,36 @@ function SewTurnTableComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-semibold text-[8px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '519px', top: '231px', width: '124px', height: '16px' }}>
         <span className="truncate font-sans">Text DigitalOutputs 35</span>
       </div>
-      {/* Siemens Status LED: LED_1_Left_33 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_23 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_24 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_25 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_26 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
       {/* Action Button: 按钮_5 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '202px', top: '562px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_5')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '202px', top: '562px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 5</span>
       </button>
       {/* Action Button: 按钮_8 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '320px', top: '562px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_8')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '320px', top: '562px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 8</span>
       </button>
       {/* Action Button: 按钮_9 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '202px', top: '395px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_9')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '202px', top: '395px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 9</span>
       </button>
       {/* Action Button: 按钮_10 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '323px', top: '395px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_10')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '323px', top: '395px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 10</span>
       </button>
       {/* Action Button: 按钮_3 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '459px', top: '561px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_3')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '459px', top: '561px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 3</span>
       </button>
       {/* Action Button: 按钮_2 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '459px', top: '486px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '459px', top: '486px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 2</span>
       </button>
       {/* Action Button: 按钮_1 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '459px', top: '412px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '459px', top: '412px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 1</span>
       </button>
       {/* Action Button: 按钮_7 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '459px', top: '338px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_7')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '459px', top: '338px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 7</span>
       </button>
       {/* Process Value IOField: IO 域_9 */}
@@ -93,11 +110,11 @@ function SewTurnTableComponent() {
       </div>
       {/* Diagnostic Row: 文本_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '470px', top: '314px', width: '94px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #1</span>
+        <span className="truncate font-sans">Home Pos Sensor [E1.0]</span>
       </div>
       {/* Diagnostic Row: 文本_2 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '587px', top: '314px', width: '94px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #2</span>
+        <span className="truncate font-sans">Home Pos Sensor [E2.0]</span>
       </div>
       {/* Process Value IOField: IO 域_10 */}
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '576px', top: '412px', width: '115px', height: '72px' }}>
@@ -113,7 +130,7 @@ function SewTurnTableComponent() {
       </div>
       {/* Diagnostic Row: 文本_3 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '207px', top: '130px', width: '94px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #3</span>
+        <span className="truncate font-sans">Part Present Sensor [B3]</span>
       </div>
       {/* Process Value IOField: IO 域_13 */}
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '305px', top: '122px', width: '116px', height: '39px' }}>
@@ -121,22 +138,22 @@ function SewTurnTableComponent() {
       </div>
       {/* Diagnostic Row: 文本_4 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '207px', top: '170px', width: '94px', height: '24px' }}>
-        <span className="truncate font-sans">Signal #4</span>
+        <span className="truncate font-sans">Work Pos Sensor [A4.0]</span>
       </div>
       {/* Process Value IOField: IO 域_14 */}
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '305px', top: '162px', width: '116px', height: '39px' }}>
         <span>0.00</span>
       </div>
       {/* Action Button: 按钮_11 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '202px', top: '203px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_11')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '202px', top: '203px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 11</span>
       </button>
       {/* Action Button: 按钮_12 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '202px', top: '319px', width: '115px', height: '72px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_12')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-sm rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '202px', top: '319px', width: '115px', height: '72px' }}>
         <span className="truncate w-full text-center">Button 12</span>
       </button>
       {/* Action Button: 按钮_6 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '199px', top: '73px', width: '498px', height: '40px' }}>
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('按钮_6')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '199px', top: '73px', width: '498px', height: '40px' }}>
         <span className="truncate w-full text-center">Button 6</span>
       </button>
       {/* Group Container Rectangle: Rectangle_4 */}
@@ -153,8 +170,6 @@ function SewTurnTableComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-semibold text-[8px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '16px', top: '120px', width: '91px', height: '16px' }}>
         <span className="truncate font-sans">Text DigitalOutputs 33</span>
       </div>
-      {/* Siemens Status LED: LED_1_Left_1 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
       {/* Diagnostic Row: Text_DigitalOutputs_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-semibold text-[8px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '29px', top: '209px', width: '100px', height: '16px' }}>
         <span className="truncate font-sans">Text DigitalOutputs 1</span>
@@ -215,20 +230,6 @@ function SewTurnTableComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-semibold text-[8px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '29px', top: '241px', width: '100px', height: '16px' }}>
         <span className="truncate font-sans">Text DigitalOutputs 11</span>
       </div>
-      {/* Siemens Status LED: LED_1_Left_2 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_3 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_4 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_5 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_6 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_7 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_8 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
       {/* Schematic Trace: 线_1 */}
       <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '76px', top: '95px', width: '45px' }} />
       {/* Group Container Rectangle: Rectangle_1 */}
@@ -313,34 +314,6 @@ function SewTurnTableComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-semibold text-[8px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '33px', top: '656px', width: '108px', height: '16px' }}>
         <span className="truncate font-sans">Text DigitalOutputs 47</span>
       </div>
-      {/* Siemens Status LED: LED_1_Left_9 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_10 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_11 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_12 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_13 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_14 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_15 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_16 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_17 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_18 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_19 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_20 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_21 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_22 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
       {/* Schematic Trace: 线_2 */}
       <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '80px', top: '358px', width: '44px' }} />
       {/* Siemens Graphic View: Graphic view_3 */}
@@ -351,14 +324,6 @@ function SewTurnTableComponent() {
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '14px', top: '340px', width: '61px', height: '38px' }}>
         <img src="/tia_graphics/TurnTable.png" alt="Graphic view_4" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
-      {/* Siemens Status LED: LED_1_Left_30 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_29 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_28 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: LED_1_Left_27 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
       {/* Schematic Trace: 线_3 */}
       <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '199px', top: '310px', width: '242px' }} />
       {/* Schematic Trace: 线_4 */}
@@ -369,11 +334,9 @@ function SewTurnTableComponent() {
       <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '706px', top: '68px', width: '569px', height: '585px' }}>
         <img src="/tia_graphics/Zone01.png" alt="Zone01" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />
       </div>
-      {/* Siemens Status LED: LED_1_Left_34 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
       {/* Diagnostic Row: 文本域_7 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1029px', top: '150px', width: '119px', height: '33px' }}>
-        <span className="truncate font-sans">Signal #7</span>
+        <span className="truncate font-sans">Sensor Channel #7</span>
       </div>
       {/* Diagonal Trace: Line_1V1_4 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '1021px', top: '210px', width: '9px', height: '149px' }}>
@@ -381,15 +344,15 @@ function SewTurnTableComponent() {
       </svg>
       {/* Diagnostic Row: 文本域_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '731px', top: '576px', width: '119px', height: '33px' }}>
-        <span className="truncate font-sans">Signal #1</span>
+        <span className="truncate font-sans">Home Pos Sensor [E1.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_2 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '713px', top: '202px', width: '119px', height: '33px' }}>
-        <span className="truncate font-sans">Signal #2</span>
+        <span className="truncate font-sans">Home Pos Sensor [E2.0]</span>
       </div>
       {/* Diagnostic Row: 文本域_3 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1130px', top: '474px', width: '119px', height: '33px' }}>
-        <span className="truncate font-sans">Signal #3</span>
+        <span className="truncate font-sans">Part Present Sensor [B3]</span>
       </div>
       {/* Diagonal Trace: Line_1V1_1 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '771px', top: '286px', width: '139px', height: '71px' }}>
@@ -403,8 +366,11 @@ function SewTurnTableComponent() {
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '780px', top: '500px', width: '72px', height: '87px' }}>
         <line x1="0" y1="0" x2="72" y2="87" stroke="#838C5F" strokeWidth="1.5" strokeOpacity="0.85" />
       </svg>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+        <span className="text-cyan-300">| RDF Tags: Index_ Valve1To8={String(liveTags['Index_ Valve1To8'] ?? '-')}</span>
+      </div>
     </div>
   );
 }
-
-export default SewTurnTableComponent;

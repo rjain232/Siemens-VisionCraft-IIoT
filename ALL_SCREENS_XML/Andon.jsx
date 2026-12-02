@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function AndonComponent() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1314px', height: '673px', minHeight: '673px' }}>
@@ -231,7 +256,7 @@ function AndonComponent() {
         <span>0.00</span>
       </div>
       {/* Action Button: Move_Legend */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1182px', top: '7px', width: '90px', height: '44px' }}>
+      <button onClick={() => window.openSiemensLegendPopup && window.openSiemensLegendPopup()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1182px', top: '7px', width: '90px', height: '44px' }}>
         <span className="truncate w-full text-center">Legend</span>
       </button>
       {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_17 */}
@@ -282,9 +307,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_2 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '100px', top: '100px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 2</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_2 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_12 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -354,9 +379,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_67 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '250px', top: '100px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 67</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_67 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_66 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -426,9 +451,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_47 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '400px', top: '100px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 47</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_47 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_46 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -498,9 +523,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_57 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '550px', top: '100px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 57</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_57 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_56 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -602,9 +627,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_77 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '100px', top: '160px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 77</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_77 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_76 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -674,9 +699,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_89 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '250px', top: '160px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 89</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_89 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_87 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -746,9 +771,9 @@ function AndonComponent() {
       <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '185px', top: '31px', width: '126px', height: '32px' }}>
         <span>0.00</span>
       </div>
-      {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_99 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '400px', top: '160px', width: '630px', height: '30px' }}>
-        <span className="truncate font-sans">Title ScreenOverview X390 Y2 99</span>
+      {/* Header Label: Title_ScreenOverview_X390_Y2_99 */}
+      <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '0px', top: '0px', width: '630px', height: '30px' }}>
+        <span className="truncate">Andon</span>
       </div>
       {/* Header Label: Title_ScreenOverview_X390_Y2_97 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '313px', top: '31px', width: '189px', height: '32px' }}>
@@ -818,8 +843,6 @@ function AndonComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '5px', top: '90px', width: '133px', height: '38px' }}>
         <span className="truncate font-sans">Text 39</span>
       </div>
-      {/* Group Container Rectangle: Rectangle_38 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '80px', top: '90px', width: '144px', height: '46px' }} />
       {/* Header Label: Text_40 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '8px', top: '10px', width: '133px', height: '27px' }}>
         <span className="truncate">Text 40</span>
@@ -848,8 +871,6 @@ function AndonComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '5px', top: '90px', width: '133px', height: '38px' }}>
         <span className="truncate font-sans">Text 34</span>
       </div>
-      {/* Group Container Rectangle: Rectangle_33 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '360px', top: '90px', width: '144px', height: '46px' }} />
       {/* Header Label: Text_35 */}
       <div className="absolute bg-transparent text-[#262221] font-medium text-xs flex items-center justify-center px-1.5 z-20" style={{ left: '8px', top: '10px', width: '133px', height: '27px' }}>
         <span className="truncate">Text 35</span>
@@ -866,8 +887,10 @@ function AndonComponent() {
       <div className="absolute bg-transparent text-[#262221] font-medium text-[11px] flex items-center justify-center px-1.5 z-20" style={{ left: '183px', top: '9px', width: '76px', height: '32px' }}>
         <span className="truncate">Text 37</span>
       </div>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
+      </div>
     </div>
   );
 }
-
-export default AndonComponent;

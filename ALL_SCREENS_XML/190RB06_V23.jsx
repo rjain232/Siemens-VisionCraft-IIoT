@@ -1,8 +1,33 @@
-import React, { useState } from 'react';
-
 function Screen_190RB06V23Component() {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
+  const [liveTags, setLiveTags] = useState({});
+  const [opcUaCount, setOpcUaCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/opcua/hmitags');
+        const data = await res.json();
+        if (!alive || !data.ok) return;
+        const map = {};
+        let good = 0;
+        (data.tags || []).forEach(t => {
+          if (t.status && t.status.startsWith('Good')) {
+            good++;
+            map[t.name] = t.value;
+            map[t.plcTag] = t.value;
+          }
+        });
+        setLiveTags(map);
+        setOpcUaCount(good);
+      } catch (_) {}
+    };
+    poll();
+    const id = setInterval(poll, 1000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1316px', height: '708px', minHeight: '708px' }}>
@@ -17,7 +42,7 @@ function Screen_190RB06V23Component() {
       {/* Top Header Divider Line */}
       <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '64px', width: '100%' }} />
       {/* Action Button: Button_Back */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
         <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
       </button>
       {/* Header Label: Title_ScreenOverview_X390_Y2_2 */}
@@ -25,7 +50,7 @@ function Screen_190RB06V23Component() {
         <span className="truncate">190RB06 V23</span>
       </div>
       {/* Action Button: Fusszeile_Button_ManualOPMode1_4 */}
-      <button className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight" style={{ left: '1181px', top: '2px', width: '90px', height: '60px' }}>
+      <button onClick={() => window.togglePlcManualMode && window.togglePlcManualMode('Fusszeile_Button_ManualOPMode1_4')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1181px', top: '2px', width: '90px', height: '60px' }}>
         <span className="truncate w-full text-center">Manual OP 4</span>
       </button>
       {/* Diagnostic Row: Title_ScreenOverview_X390_Y2_1 */}
@@ -42,7 +67,7 @@ function Screen_190RB06V23Component() {
       </div>
       {/* Diagnostic Row: 文本域_19 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '964px', top: '95px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #19</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #19</span>
       </div>
       {/* Diagonal Trace: Line_19 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '911px', top: '143px', width: '68px', height: '20px' }}>
@@ -52,7 +77,7 @@ function Screen_190RB06V23Component() {
       <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '891px', top: '245px', width: '132px' }} />
       {/* Diagnostic Row: 文本域_4 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1047px', top: '300px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #4</span>
+        <span className="truncate font-sans">ST190 Work Pos Sensor [A4.0]</span>
       </div>
       {/* Diagonal Trace: Line_5 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '887px', top: '316px', width: '160px', height: '47px' }}>
@@ -64,7 +89,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_5 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '1023px', top: '543px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #5</span>
+        <span className="truncate font-sans">ST190 Home Pos Sensor [E5.0]</span>
       </div>
       {/* Diagonal Trace: Line_6 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '911px', top: '560px', width: '104px', height: '13px' }}>
@@ -76,7 +101,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_6 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '632px', top: '582px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #6</span>
+        <span className="truncate font-sans">ST190 Work Pos Sensor [A6.0]</span>
       </div>
       {/* Diagonal Trace: Line_7 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '594px', top: '569px', width: '33px', height: '36px' }}>
@@ -84,7 +109,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_1 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '435px', top: '509px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #1</span>
+        <span className="truncate font-sans">ST190 Home Pos Sensor [E1.0]</span>
       </div>
       {/* Diagonal Trace: Line_1 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '515px', top: '478px', width: '15px', height: '26px' }}>
@@ -92,7 +117,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_7 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '319px', top: '582px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #7</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #7</span>
       </div>
       {/* Diagonal Trace: Line_4 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '377px', top: '542px', width: '22px', height: '35px' }}>
@@ -104,7 +129,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_8 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '47px', top: '583px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #8</span>
+        <span className="truncate font-sans">ST190 Part Present Sensor [B8]</span>
       </div>
       {/* Diagonal Trace: Line_9 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '193px', top: '472px', width: '74px', height: '19px' }}>
@@ -112,7 +137,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_11 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '18px', top: '374px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #11</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #11</span>
       </div>
       {/* Diagonal Trace: Line_10 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '157px', top: '361px', width: '90px', height: '38px' }}>
@@ -124,7 +149,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_16 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '13px', top: '95px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #16</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #16</span>
       </div>
       {/* Diagonal Trace: Line_15 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '153px', top: '127px', width: '92px', height: '25px' }}>
@@ -140,11 +165,11 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_20 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '300px', top: '68px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #20</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #20</span>
       </div>
       {/* Diagnostic Row: 文本域_13 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '453px', top: '69px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #13</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #13</span>
       </div>
       {/* Diagonal Trace: Line_13 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '548px', top: '117px', width: '26px', height: '30px' }}>
@@ -152,7 +177,7 @@ function Screen_190RB06V23Component() {
       </svg>
       {/* Diagnostic Row: 文本域_14 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '653px', top: '81px', width: '134px', height: '40px' }}>
-        <span className="truncate font-sans">Signal #14</span>
+        <span className="truncate font-sans">ST190 Sensor Channel #14</span>
       </div>
       {/* Diagonal Trace: Line_14 */}
       <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '755px', top: '134px', width: '10px', height: '48px' }}>
@@ -302,68 +327,10 @@ function Screen_190RB06V23Component() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '50px', top: '154px', width: '25px', height: '21px' }}>
         <span className="truncate font-sans">Title ScreenOverview X390 Y2 37</span>
       </div>
-      {/* Group Container Rectangle: Rectangle_1 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '80px', top: '90px', width: '131px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_15 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '96px', width: '105px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #15</span>
+      {/* Live OPC UA Status Badge */}
+      <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
+        <span>OPC UA Live: {opcUaCount} tags</span>
       </div>
-      {/* Siemens Status LED: 圆_1 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_2 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_13 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '360px', top: '90px', width: '165px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_12 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '366px', top: '96px', width: '132px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #12</span>
-      </div>
-      {/* Siemens Status LED: 圆_5 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '475px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_6 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '495px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_2 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '640px', top: '90px', width: '165px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_17 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '646px', top: '96px', width: '132px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #17</span>
-      </div>
-      {/* Siemens Status LED: 圆_3 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '755px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_4 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '775px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_3 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '920px', top: '90px', width: '165px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_2 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '926px', top: '96px', width: '132px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #2</span>
-      </div>
-      {/* Siemens Status LED: 圆_7 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '1035px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_8 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '1055px', top: '104px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_4 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '80px', top: '185px', width: '165px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_3 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '86px', top: '191px', width: '132px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #3</span>
-      </div>
-      {/* Siemens Status LED: 圆_9 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '195px', top: '199px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_10 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '215px', top: '199px', width: '16px', height: '16px' }} />
-      {/* Group Container Rectangle: Rectangle_5 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '360px', top: '185px', width: '131px', height: '48px' }} />
-      {/* Diagnostic Row: 文本域_9 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-bold text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '366px', top: '191px', width: '105px', height: '36px' }}>
-        <span className="truncate font-sans">Signal #9</span>
-      </div>
-      {/* Siemens Status LED: 圆_11 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '475px', top: '199px', width: '16px', height: '16px' }} />
-      {/* Siemens Status LED: 圆_12 */}
-      <div className="absolute rounded-full shadow-inner bg-[#94A3B8] border-[#64748B] border flex items-center justify-center z-20" style={{ left: '495px', top: '199px', width: '16px', height: '16px' }} />
     </div>
   );
 }
-
-export default Screen_190RB06V23Component;

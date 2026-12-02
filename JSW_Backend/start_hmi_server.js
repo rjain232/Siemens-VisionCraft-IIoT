@@ -1,7 +1,7 @@
 require('dotenv').config();
 const http = require('http');
-const { WebSocketServer } = require('c:/Users/SDS/OneDrive - dacpl.in/Desktop/JSW/JSW_Backend/node_modules/ws');
-const { getSiemensHmiBridge } = require('c:/Users/SDS/OneDrive - dacpl.in/Desktop/JSW/JSW_Backend/src/services/siemensHmiBridge');
+const { WebSocketServer } = require('ws');
+const { getSiemensHmiBridge } = require('./src/services/siemensHmiBridge');
 
 const PORT = 5055;
 const server = http.createServer((req, res) => {
