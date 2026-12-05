@@ -2,7 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { parseSimaticXmlToJsx } = require('./simaticXmlParser');
 
-const xmlDir = 'C:\\Users\\SDS\\Desktop\\ALL_SCREENS_XML';
+const workspaceXmlDir = path.resolve(__dirname, '..', 'ALL_SCREENS_XML');
+const xmlDir = fs.existsSync(workspaceXmlDir) ? workspaceXmlDir : 'C:\\Users\\SDS\\Desktop\\ALL_SCREENS_XML';
 
 if (!fs.existsSync(xmlDir)) {
   console.error('XML folder not found:', xmlDir);
@@ -28,7 +29,7 @@ files.forEach((file, index) => {
     const jsxPath = path.join(xmlDir, `${screenBase}.jsx`);
     
     // Prepend standard React import header for clean standalone usage
-    const fullJsxContent = `import React, { useState } from 'react';\n\n${jsxCode}\nexport default ${screenBase.replace(/[^a-zA-Z0-9]/g, '') ? ((/^[0-9]/.test(screenBase.replace(/[^a-zA-Z0-9]/g, '')) ? 'Screen_' : '') + screenBase.replace(/[^a-zA-Z0-9]/g, '') + 'Component') : 'SimaticHmiScreenComponent'};\n`;
+    const fullJsxContent = `import React, { useState, useEffect, useRef } from 'react';\n\n${jsxCode}\nexport default ${screenBase.replace(/[^a-zA-Z0-9]/g, '') ? ((/^[0-9]/.test(screenBase.replace(/[^a-zA-Z0-9]/g, '')) ? 'Screen_' : '') + screenBase.replace(/[^a-zA-Z0-9]/g, '') + 'Component') : 'SimaticHmiScreenComponent'};\n`;
     
     fs.writeFileSync(jsxPath, fullJsxContent, 'utf8');
     successCount++;

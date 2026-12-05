@@ -1,33 +1,39 @@
-function RobotServiceZone012Component() {
+import React, { useState, useEffect, useRef } from 'react';
+
+function RobotServiceZone012Component({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
   const [liveTags, setLiveTags] = useState({});
   const [opcUaCount, setOpcUaCount] = useState(0);
 
   useEffect(() => {
+    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;
     let alive = true;
-    const poll = async () => {
+    const apiBase = apiBaseUrl || '';
+    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {
+      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;
+      const initMap = {}; let g = 0;
+      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }
+      setLiveTags(prev => ({ ...initMap, ...prev }));
+      setOpcUaCount(g);
+    }).catch(() => {});
+    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');
+    const ws = new WebSocket(wsTarget);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: "RobotService_Zone01_2", tags: [] }));
+    };
+    ws.onmessage = (evt) => {
+      if (!alive) return;
       try {
-        const res = await fetch('/api/opcua/hmitags');
-        const data = await res.json();
-        if (!alive || !data.ok) return;
-        const map = {};
-        let good = 0;
-        (data.tags || []).forEach(t => {
-          if (t.status && t.status.startsWith('Good')) {
-            good++;
-            map[t.name] = t.value;
-            map[t.plcTag] = t.value;
-          }
-        });
-        setLiveTags(map);
-        setOpcUaCount(good);
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'OPCUA_TAG_UPDATE') {
+          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));
+          setOpcUaCount(msg.goodCount || 0);
+        }
       } catch (_) {}
     };
-    poll();
-    const id = setInterval(poll, 1000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    return () => { alive = false; try { ws.close(); } catch (_) {} };
+  }, [wsBaseUrl]);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1320px', height: '690px', minHeight: '690px' }}>
@@ -35,46 +41,52 @@ function RobotServiceZone012Component() {
       <div className="absolute inset-0 bg-[#CED3D7]" />
       <div className="absolute inset-0 bg-[radial-gradient(#9CAFB7_1.2px,transparent_1.2px)] bg-[size:16px_16px] opacity-70 pointer-events-none" />
 
-      {/* Top Header Divider Line */}
-      <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '64px', width: '100%' }} />
-      {/* Action Button: Button_Back */}
-      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
-        <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
-      </button>
+      {/* Siemens Faceplate Modular Container: Faceplate container_1 */}
+      {(() => { const _raw = (liveTags["Faceplate container_1"]); let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\d+)/); const am = _raw.match(/"alarm":(\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _isAlarm = _fp && typeof _fp === 'object' && _fp.alarm > 0; const _isMoving = _fp && typeof _fp === 'object' && _fp.movement > 0; const _dotCls = _isAlarm ? 'bg-red-500 shadow-[0_0_6px_#ef4444]' : (_isMoving ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]' : 'bg-[#00E600] shadow-[0_0_6px_#00E600]'); const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (_isAlarm ? 'ALARM' : (_isMoving ? 'ACTIVE' : 'OK')) : "KUKA Gripper Work Tool"; return (
+      <div title={"KUKA Gripper Work Tool"} className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1127px', top: '70px', width: '127px', height: '580px' }}>
+        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">KUKA Gripper Work Tool</span>
+          <span className={`w-1.5 h-1.5 rounded-full ${_dotCls} shrink-0 ml-0.5`}></span>
+        </div>
+        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
+          <span className="truncate">{_fpText}</span>
+        </div>
+      </div>
+      ); })()}
+      {/* Siemens Faceplate Modular Container: 120RB01 */}
+      {(() => { const _raw = (liveTags["120RB01"] ?? liveTags["GlobalSensor_PrDPHmiInterface_HmiInterface{01}"] ?? liveTags["GlobalRobotHmiInterface_InterfaceHmi{01}"]); let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\d+)/); const am = _raw.match(/"alarm":(\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _isAlarm = _fp && typeof _fp === 'object' && _fp.alarm > 0; const _isMoving = _fp && typeof _fp === 'object' && _fp.movement > 0; const _dotCls = _isAlarm ? 'bg-red-500 shadow-[0_0_6px_#ef4444]' : (_isMoving ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]' : 'bg-[#00E600] shadow-[0_0_6px_#00E600]'); const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (_isAlarm ? 'ALARM' : (_isMoving ? 'ACTIVE' : 'OK')) : "Robot Tooling #01"; return (
+      <div title={"Robot Tooling #01"} className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '272px', top: '81px', width: '193px', height: '297px' }}>
+        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">Robot Tooling #01</span>
+          <span className={`w-1.5 h-1.5 rounded-full ${_dotCls} shrink-0 ml-0.5`}></span>
+        </div>
+        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
+          <span className="truncate">{_fpText}</span>
+        </div>
+      </div>
+      ); })()}
+      {/* Siemens Faceplate Modular Container: 160RB02 */}
+      {(() => { const _raw = (liveTags["160RB02"] ?? liveTags["GlobalSensor_PrDPHmiInterface_HmiInterface{02}"] ?? liveTags["GlobalRobotHmiInterface_InterfaceHmi{02}"]); let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\d+)/); const am = _raw.match(/"alarm":(\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _isAlarm = _fp && typeof _fp === 'object' && _fp.alarm > 0; const _isMoving = _fp && typeof _fp === 'object' && _fp.movement > 0; const _dotCls = _isAlarm ? 'bg-red-500 shadow-[0_0_6px_#ef4444]' : (_isMoving ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]' : 'bg-[#00E600] shadow-[0_0_6px_#00E600]'); const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (_isAlarm ? 'ALARM' : (_isMoving ? 'ACTIVE' : 'OK')) : "Robot Tooling #02"; return (
+      <div title={"Robot Tooling #02"} className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '47px', top: '81px', width: '193px', height: '297px' }}>
+        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
+          <span className="text-[10px] font-bold text-[#027AAC] truncate">Robot Tooling #02</span>
+          <span className={`w-1.5 h-1.5 rounded-full ${_dotCls} shrink-0 ml-0.5`}></span>
+        </div>
+        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
+          <span className="truncate">{_fpText}</span>
+        </div>
+      </div>
+      ); })()}
       {/* Header Label: Title_ScreenOverview_X390_Y2_3 */}
       <div className="absolute bg-transparent text-[#027AAC] font-bold text-sm tracking-wide flex items-center justify-center px-1.5 z-20" style={{ left: '368px', top: '5px', width: '510px', height: '57px' }}>
         <span className="truncate">RobotService Zone01 2</span>
       </div>
-      {/* Siemens Faceplate Modular Container: 120RB01 */}
-      <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '272px', top: '81px', width: '193px', height: '297px' }}>
-        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Robot Tooling #01</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
-        </div>
-        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Robot Tooling #01]</span>
-        </div>
-      </div>
-      {/* Siemens Faceplate Modular Container: 160RB02 */}
-      <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '47px', top: '81px', width: '193px', height: '297px' }}>
-        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">Robot Tooling #02</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
-        </div>
-        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: Robot Tooling #02]</span>
-        </div>
-      </div>
-      {/* Siemens Faceplate Modular Container: Faceplate container_1 */}
-      <div className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '1127px', top: '70px', width: '127px', height: '580px' }}>
-        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">
-          <span className="text-[10px] font-bold text-[#027AAC] truncate">KUKA Gripper Work Tool</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 ml-0.5"></span>
-        </div>
-        <div className="flex-1 flex items-center justify-center text-[9px] text-slate-600 font-mono bg-white/40 rounded-sm px-0.5 text-center leading-tight">
-          <span className="truncate">[FP: KUKA Gripper Work Tool]</span>
-        </div>
-      </div>
+      {/* Action Button: Button_Back */}
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '2px', top: '2px', width: '90px', height: '60px' }}>
+        <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
+      </button>
+      {/* Top Header Divider Line */}
+      <div className="absolute border-t-2 border-[#9CAFB7] z-10" style={{ left: '0px', top: '64px', width: '100%' }} />
       {/* Live OPC UA Status Badge */}
       <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
         <span>OPC UA Live: {opcUaCount} tags</span>
@@ -82,3 +94,5 @@ function RobotServiceZone012Component() {
     </div>
   );
 }
+
+export default RobotServiceZone012Component;

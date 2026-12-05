@@ -1,33 +1,39 @@
-function PopupISRAVISIONComponent() {
+import React, { useState, useEffect, useRef } from 'react';
+
+function PopupISRAVISIONComponent({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
   const [liveTags, setLiveTags] = useState({});
   const [opcUaCount, setOpcUaCount] = useState(0);
 
   useEffect(() => {
+    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;
     let alive = true;
-    const poll = async () => {
+    const apiBase = apiBaseUrl || '';
+    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {
+      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;
+      const initMap = {}; let g = 0;
+      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }
+      setLiveTags(prev => ({ ...initMap, ...prev }));
+      setOpcUaCount(g);
+    }).catch(() => {});
+    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');
+    const ws = new WebSocket(wsTarget);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: "Pop-up_ISRA VISION", tags: ["GlobalRobotHmiInterface_InterfaceHmi{0}.plantIdentifier","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Isra Online","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Evaluation Is Running","Robot_index","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Done","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.New Result Available","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Isra Error","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Spare_2","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Heartbit Communication Is Ok","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Spare_1","GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Isra Error Id"] }));
+    };
+    ws.onmessage = (evt) => {
+      if (!alive) return;
       try {
-        const res = await fetch('/api/opcua/hmitags');
-        const data = await res.json();
-        if (!alive || !data.ok) return;
-        const map = {};
-        let good = 0;
-        (data.tags || []).forEach(t => {
-          if (t.status && t.status.startsWith('Good')) {
-            good++;
-            map[t.name] = t.value;
-            map[t.plcTag] = t.value;
-          }
-        });
-        setLiveTags(map);
-        setOpcUaCount(good);
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'OPCUA_TAG_UPDATE') {
+          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));
+          setOpcUaCount(msg.goodCount || 0);
+        }
       } catch (_) {}
     };
-    poll();
-    const id = setInterval(poll, 1000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    return () => { alive = false; try { ws.close(); } catch (_) {} };
+  }, [wsBaseUrl]);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '434px', height: '489px', minHeight: '489px' }}>
@@ -37,12 +43,20 @@ function PopupISRAVISIONComponent() {
 
       {/* Group Container Rectangle: Background */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '-1px', top: '49px', width: '395px', height: '400px' }} />
+      {/* Group Container Rectangle: 矩形_4 */}
+      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '29px', top: '85px', width: '324px', height: '354px' }} />
+      {/* Diagnostic Row: Text field Robot Status_5 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '31px', top: '86px', width: '324px', height: '30px' }}>
+        <span className="truncate font-sans">Text field Robot Status 5</span>
+      </div>
+      {/* Process Value IOField: FaultNo */}
+      <div title={String((liveTags["FaultNo"] ?? liveTags["FaultNo"] ?? liveTags["GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Isra Error Id"] ?? '0.00'))} className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-[11px] rounded-sm flex items-center justify-end px-1.5 shadow-inner z-20 overflow-hidden" style={{ left: '189px', top: '249px', width: '108px', height: '63px' }}>
+        <span className="truncate">{String((liveTags["FaultNo"] ?? liveTags["FaultNo"] ?? liveTags["GlobalRobotHmiInterface_ISRA VISION HMI{0}.Input.Isra Error Id"] ?? '0.00'))}</span>
+      </div>
       {/* Action Button: Cancel Mode */}
       <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Cancel Mode')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-[11px] rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '315px', top: '4px', width: '76px', height: '42px' }}>
         <span className="truncate w-full text-center">Cancel Mode</span>
       </button>
-      {/* Group Container Rectangle: 矩形_4 */}
-      <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '29px', top: '85px', width: '324px', height: '354px' }} />
       {/* Diagnostic Row: Text Field In Auto On_9 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '41px', top: '121px', width: '148px', height: '21px' }}>
         <span className="truncate font-sans">Text Field In Auto On 9</span>
@@ -50,10 +64,6 @@ function PopupISRAVISIONComponent() {
       {/* Diagnostic Row: Text Field Home Position_17 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '41px', top: '145px', width: '148px', height: '21px' }}>
         <span className="truncate font-sans">Text Field Home Position 17</span>
-      </div>
-      {/* Diagnostic Row: Text field Robot Status_5 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-xs flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '31px', top: '86px', width: '324px', height: '30px' }}>
-        <span className="truncate font-sans">Text field Robot Status 5</span>
       </div>
       {/* Diagnostic Row: Text Field System Ready_9 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '41px', top: '169px', width: '148px', height: '21px' }}>
@@ -79,10 +89,6 @@ function PopupISRAVISIONComponent() {
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '196px', top: '169px', width: '148px', height: '21px' }}>
         <span className="truncate font-sans">Text Field On Path 18</span>
       </div>
-      {/* Process Value IOField: FaultNo */}
-      <div className="absolute bg-[#F8FAFC] border border-[#94A3B8] text-[#0F172A] font-mono font-bold text-xs rounded-sm flex items-center justify-end px-2 shadow-inner z-20" style={{ left: '189px', top: '249px', width: '108px', height: '63px' }}>
-        <span>0.00</span>
-      </div>
       {/* Diagnostic Row: Text field_8 */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[11px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '87px', top: '266px', width: '94px', height: '29px' }}>
         <span className="truncate font-sans">Text field 8</span>
@@ -90,8 +96,9 @@ function PopupISRAVISIONComponent() {
       {/* Live OPC UA Status Badge */}
       <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
         <span>OPC UA Live: {opcUaCount} tags</span>
-        <span className="text-cyan-300">| RDF Tags: GlobalRobotHmiInterface_InterfaceHmi{0}.plantIdentifier={String(liveTags['GlobalRobotHmiInterface_InterfaceHmi{0}.plantIdentifier'] ?? '-')}</span>
       </div>
     </div>
   );
 }
+
+export default PopupISRAVISIONComponent;

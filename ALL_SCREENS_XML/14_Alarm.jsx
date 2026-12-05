@@ -1,33 +1,39 @@
-function Screen_14AlarmComponent() {
+import React, { useState, useEffect, useRef } from 'react';
+
+function Screen_14AlarmComponent({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
   const [liveTags, setLiveTags] = useState({});
   const [opcUaCount, setOpcUaCount] = useState(0);
 
   useEffect(() => {
+    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;
     let alive = true;
-    const poll = async () => {
+    const apiBase = apiBaseUrl || '';
+    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {
+      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;
+      const initMap = {}; let g = 0;
+      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }
+      setLiveTags(prev => ({ ...initMap, ...prev }));
+      setOpcUaCount(g);
+    }).catch(() => {});
+    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');
+    const ws = new WebSocket(wsTarget);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: "14_Alarm", tags: [] }));
+    };
+    ws.onmessage = (evt) => {
+      if (!alive) return;
       try {
-        const res = await fetch('/api/opcua/hmitags');
-        const data = await res.json();
-        if (!alive || !data.ok) return;
-        const map = {};
-        let good = 0;
-        (data.tags || []).forEach(t => {
-          if (t.status && t.status.startsWith('Good')) {
-            good++;
-            map[t.name] = t.value;
-            map[t.plcTag] = t.value;
-          }
-        });
-        setLiveTags(map);
-        setOpcUaCount(good);
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'OPCUA_TAG_UPDATE') {
+          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));
+          setOpcUaCount(msg.goodCount || 0);
+        }
       } catch (_) {}
     };
-    poll();
-    const id = setInterval(poll, 1000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    return () => { alive = false; try { ws.close(); } catch (_) {} };
+  }, [wsBaseUrl]);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '1359px', height: '70px', minHeight: '70px' }}>
@@ -57,3 +63,5 @@ function Screen_14AlarmComponent() {
     </div>
   );
 }
+
+export default Screen_14AlarmComponent;

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<Document>
-  <Hmi.Screen.Screen ID="0"><AttributeList><Name>ALARM</Name><Width>1280</Width><Height>800</Height></AttributeList><ObjectList>
-    <Hmi.ScreenItem ID="1"><AttributeList><Name>Button_9</Name><Type>HmiButton</Type><Text>&lt;body&gt;&lt;p&gt;HOME&lt;/p&gt;&lt;/body&gt;</Text><Graphic></Graphic><Left>865</Left><Top>975</Top><Width>187</Width><Height>67</Height></AttributeList></Hmi.ScreenItem>
-    <Hmi.ScreenItem ID="2"><AttributeList><Name>Alarm control_1</Name><Type>HmiAlarmControl</Type><Text></Text><Graphic></Graphic><Left>124</Left><Top>23</Top><Width>1559</Width><Height>926</Height></AttributeList></Hmi.ScreenItem>
-  </ObjectList></Hmi.Screen.Screen>
-</Document>

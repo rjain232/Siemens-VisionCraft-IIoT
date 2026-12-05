@@ -1,33 +1,39 @@
-function Screen_13SubMenusSEWComponent() {
+import React, { useState, useEffect, useRef } from 'react';
+
+function Screen_13SubMenusSEWComponent({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
   const [liveTags, setLiveTags] = useState({});
   const [opcUaCount, setOpcUaCount] = useState(0);
 
   useEffect(() => {
+    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;
     let alive = true;
-    const poll = async () => {
+    const apiBase = apiBaseUrl || '';
+    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {
+      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;
+      const initMap = {}; let g = 0;
+      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }
+      setLiveTags(prev => ({ ...initMap, ...prev }));
+      setOpcUaCount(g);
+    }).catch(() => {});
+    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');
+    const ws = new WebSocket(wsTarget);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: "13_SubMenus_SEW", tags: ["Sew_TT_Sel","Sew_PRB_Sel","Sew_LifterTp_Sel","Robot_index","ProductionCount","ProductionCountIndex"] }));
+    };
+    ws.onmessage = (evt) => {
+      if (!alive) return;
       try {
-        const res = await fetch('/api/opcua/hmitags');
-        const data = await res.json();
-        if (!alive || !data.ok) return;
-        const map = {};
-        let good = 0;
-        (data.tags || []).forEach(t => {
-          if (t.status && t.status.startsWith('Good')) {
-            good++;
-            map[t.name] = t.value;
-            map[t.plcTag] = t.value;
-          }
-        });
-        setLiveTags(map);
-        setOpcUaCount(good);
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'OPCUA_TAG_UPDATE') {
+          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));
+          setOpcUaCount(msg.goodCount || 0);
+        }
       } catch (_) {}
     };
-    poll();
-    const id = setInterval(poll, 1000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    return () => { alive = false; try { ws.close(); } catch (_) {} };
+  }, [wsBaseUrl]);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '100px', height: '768px', minHeight: '768px' }}>
@@ -87,8 +93,6 @@ function Screen_13SubMenusSEWComponent() {
       <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('StyleOverview', 'type')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '1px', top: '0px', width: '100px', height: '52px' }}>
         <span className="truncate w-full font-sans">Type</span>
       </button>
-      {/* Schematic Trace: 线_1 */}
-      <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '1px', top: '409px', width: '97px' }} />
       {/* Siemens SubMenu Authentic Navigation Button: txtOverview_13 */}
       <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('Zone01TypeOverview', 'zone1')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '1px', top: '418px', width: '100px', height: '52px' }}>
         <span className="truncate w-full font-sans">Zone1Type Overview</span>
@@ -97,11 +101,15 @@ function Screen_13SubMenusSEWComponent() {
       <button onClick={() => window.navigateToSubmenuScreen && window.navigateToSubmenuScreen('Zone02Overview', 'zone2')} className="absolute bg-[#027AAC] hover:bg-[#00829E] text-white font-semibold border-b border-[#005B7F] flex items-center justify-center px-1 text-center leading-tight transition cursor-pointer z-30 select-none text-[11px]" style={{ left: '1px', top: '473px', width: '100px', height: '52px' }}>
         <span className="truncate w-full font-sans">Zone2Type Overview</span>
       </button>
+      {/* Schematic Trace: 线_1 */}
+      <div className="absolute border-t border-[#838C5F]/80 z-10 pointer-events-none" style={{ left: '1px', top: '409px', width: '97px' }} />
       {/* Live OPC UA Status Badge */}
       <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
         <span>OPC UA Live: {opcUaCount} tags</span>
-        <span className="text-cyan-300">| RDF Tags: ProductionCountIndex={String(liveTags['ProductionCountIndex'] ?? '-')}, Sew_TT_Sel={String(liveTags['Sew_TT_Sel'] ?? '-')}, Robot_index={String(liveTags['Robot_index'] ?? '-')}, Sew_PRB_Sel={String(liveTags['Sew_PRB_Sel'] ?? '-')}, Sew_LifterTp_Sel={String(liveTags['Sew_LifterTp_Sel'] ?? '-')}</span>
+        <span className="text-cyan-300">| RDF Tags: Sew_TT_Sel={String(liveTags['Sew_TT_Sel'] ?? '-')}, Sew_PRB_Sel={String(liveTags['Sew_PRB_Sel'] ?? '-')}, Sew_LifterTp_Sel={String(liveTags['Sew_LifterTp_Sel'] ?? '-')}, Robot_index={String(liveTags['Robot_index'] ?? '-')}, ProductionCount={String(liveTags['ProductionCount'] ?? '-')}, ProductionCountIndex={String(liveTags['ProductionCountIndex'] ?? '-')}</span>
       </div>
     </div>
   );
 }
+
+export default Screen_13SubMenusSEWComponent;

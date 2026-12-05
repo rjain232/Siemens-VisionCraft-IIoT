@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Web.Script.Serialization;
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
@@ -16,6 +17,39 @@ namespace ExportScreenTagBindings
     internal class Program
     {
         static void Main(string[] args)
+        {
+            AppDomain.CurrentDomain.AssemblyResolve += ResolveOpennessAssembly;
+            Run(args);
+        }
+
+        private static Assembly ResolveOpennessAssembly(object sender, ResolveEventArgs args)
+        {
+            var requestedName = new AssemblyName(args.Name).Name;
+            if (!requestedName.StartsWith("Siemens.Engineering", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var tiaProcs = System.Diagnostics.Process.GetProcessesByName("Siemens.Automation.Portal");
+            if (tiaProcs.Length > 0)
+            {
+                try
+                {
+                    var binDir = Path.GetDirectoryName(tiaProcs[0].MainModule.FileName);
+                    var publicApiRoot = Path.GetFullPath(Path.Combine(binDir, "..", "PublicAPI"));
+                    if (Directory.Exists(publicApiRoot))
+                    {
+                        foreach (var verDir in Directory.GetDirectories(publicApiRoot).OrderByDescending(d => d))
+                        {
+                            var candidate = Path.Combine(verDir, requestedName + ".dll");
+                            if (File.Exists(candidate)) return Assembly.LoadFrom(candidate);
+                        }
+                    }
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        static void Run(string[] args)
         {
             var processes = TiaPortal.GetProcesses();
             if (processes.Count == 0)
@@ -232,7 +266,10 @@ namespace ExportScreenTagBindings
                         var sb = new System.Text.StringBuilder();
                         sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
                         sb.AppendLine("<Document>");
-                        sb.AppendLine($"  <Hmi.Screen.Screen ID=\"0\"><AttributeList><Name>{System.Security.SecurityElement.Escape(screen.Name)}</Name><Width>1280</Width><Height>800</Height></AttributeList><ObjectList>");
+                        int sw = 1280, sh = 800;
+                        try { sw = Convert.ToInt32(screen.GetType().GetProperty("Width")?.GetValue(screen) ?? 1280); } catch { }
+                        try { sh = Convert.ToInt32(screen.GetType().GetProperty("Height")?.GetValue(screen) ?? 800); } catch { }
+                        sb.AppendLine($"  <Hmi.Screen.Screen ID=\"0\"><AttributeList><Name>{System.Security.SecurityElement.Escape(screen.Name)}</Name><Width>{sw}</Width><Height>{sh}</Height></AttributeList><ObjectList>");
                         int idx = 1;
                         foreach (var item in screen.ScreenItems)
                         {
@@ -243,24 +280,28 @@ namespace ExportScreenTagBindings
                             try { w = Convert.ToInt32(item.GetType().GetProperty("Width")?.GetValue(item) ?? 100); } catch { }
                             try { h = Convert.ToInt32(item.GetType().GetProperty("Height")?.GetValue(item) ?? 30); } catch { }
                             string itemText = "";
-                            try
+                            foreach (var textPropName in new[] { "Text", "Content", "TextOff", "TextOn", "AlternateText" })
                             {
-                                var tProp = item.GetType().GetProperty("Text")?.GetValue(item);
-                                if (tProp != null)
+                                if (!string.IsNullOrWhiteSpace(itemText)) break;
+                                try
                                 {
-                                    var itemsProp = tProp.GetType().GetProperty("Items")?.GetValue(tProp) as System.Collections.IEnumerable;
-                                    if (itemsProp != null)
+                                    var tProp = item.GetType().GetProperty(textPropName)?.GetValue(item);
+                                    if (tProp != null)
                                     {
-                                        foreach (var ml in itemsProp)
+                                        var itemsProp = tProp.GetType().GetProperty("Items")?.GetValue(tProp) as System.Collections.IEnumerable;
+                                        if (itemsProp != null)
                                         {
-                                            var txt = ml.GetType().GetProperty("Text")?.GetValue(ml)?.ToString();
-                                            if (!string.IsNullOrWhiteSpace(txt)) { itemText = txt; break; }
+                                            foreach (var ml in itemsProp)
+                                            {
+                                                var txt = ml.GetType().GetProperty("Text")?.GetValue(ml)?.ToString();
+                                                if (!string.IsNullOrWhiteSpace(txt)) { itemText = txt; break; }
+                                            }
                                         }
+                                        else itemText = tProp.ToString();
                                     }
-                                    else itemText = tProp.ToString();
                                 }
+                                catch { }
                             }
-                            catch { }
                             string itemGraphic = "";
                             try
                             {
@@ -268,7 +309,12 @@ namespace ExportScreenTagBindings
                                 if (gProp != null) itemGraphic = gProp.ToString();
                             }
                             catch { }
-                            sb.AppendLine($"    <Hmi.ScreenItem ID=\"{idx++}\"><AttributeList><Name>{System.Security.SecurityElement.Escape(item.Name ?? "")}</Name><Type>{System.Security.SecurityElement.Escape(rawType)}</Type><Text>{System.Security.SecurityElement.Escape(itemText)}</Text><Graphic>{System.Security.SecurityElement.Escape(itemGraphic)}</Graphic><Left>{l}</Left><Top>{tp}</Top><Width>{w}</Width><Height>{h}</Height></AttributeList></Hmi.ScreenItem>");
+                            string backColor = "", foreColor = "", borderColor = "", visibleStr = "true";
+                            try { var bc = item.GetType().GetProperty("BackColor")?.GetValue(item); if (bc is System.Drawing.Color c && !c.IsEmpty) backColor = $"#{c.R:X2}{c.G:X2}{c.B:X2}"; else if (bc != null) backColor = bc.ToString(); } catch { }
+                            try { var fc = item.GetType().GetProperty("ForeColor")?.GetValue(item); if (fc is System.Drawing.Color c && !c.IsEmpty) foreColor = $"#{c.R:X2}{c.G:X2}{c.B:X2}"; else if (fc != null) foreColor = fc.ToString(); } catch { }
+                            try { var brc = item.GetType().GetProperty("BorderColor")?.GetValue(item); if (brc is System.Drawing.Color c && !c.IsEmpty) borderColor = $"#{c.R:X2}{c.G:X2}{c.B:X2}"; else if (brc != null) borderColor = brc.ToString(); } catch { }
+                            try { var vis = item.GetType().GetProperty("Visible")?.GetValue(item); if (vis != null) visibleStr = vis.ToString().ToLowerInvariant(); } catch { }
+                            sb.AppendLine($"    <Hmi.ScreenItem ID=\"{idx++}\"><AttributeList><Name>{System.Security.SecurityElement.Escape(item.Name ?? "")}</Name><Type>{System.Security.SecurityElement.Escape(rawType)}</Type><Text>{System.Security.SecurityElement.Escape(itemText)}</Text><Graphic>{System.Security.SecurityElement.Escape(itemGraphic)}</Graphic><Left>{l}</Left><Top>{tp}</Top><Width>{w}</Width><Height>{h}</Height><BackColor>{System.Security.SecurityElement.Escape(backColor)}</BackColor><ForeColor>{System.Security.SecurityElement.Escape(foreColor)}</ForeColor><BorderColor>{System.Security.SecurityElement.Escape(borderColor)}</BorderColor><Visible>{visibleStr}</Visible></AttributeList></Hmi.ScreenItem>");
                         }
                         sb.AppendLine("  </ObjectList></Hmi.Screen.Screen>");
                         sb.AppendLine("</Document>");

@@ -122,9 +122,16 @@ function resolveSiemensGraphic(elementName, screenName = '') {
   const clean = elementName.toLowerCase().replace(/[^a-z0-9]/g, '');
   const screenClean = screenName.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-  // 1. Direct name match in library
+  // 1. Direct name match in library (either direction)
   const exact = AVAILABLE_GRAPHICS.find(g => g.toLowerCase().replace(/[^a-z0-9]/g, '').includes(clean));
   if (exact) return `/tia_graphics/${exact}`;
+  if (clean.length >= 4) {
+    const rev = AVAILABLE_GRAPHICS.find(g => {
+      const gClean = g.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return gClean.length >= 4 && clean.includes(gClean);
+    });
+    if (rev) return `/tia_graphics/${rev}`;
+  }
 
   // 1b. Small status icons & Operation Mode overlays (Blocked / Interlock / Mode Foreground)
   if (clean.includes('opmode') && clean.includes('foreground')) {
@@ -333,6 +340,8 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
     const body = match[2];
     const nameMatch = body.match(/<Name>(.*?)<\/Name>/);
     const typeMatch = body.match(/<Type>(.*?)<\/Type>/);
+    const textMatch = body.match(/<Text>([\s\S]*?)<\/Text>/);
+    const graphicMatch = body.match(/<Graphic>(.*?)<\/Graphic>/);
     const leftMatch = body.match(/<Left>(-?\d+)<\/Left>/);
     const topMatch = body.match(/<Top>(-?\d+)<\/Top>/);
     const wMatch = body.match(/<Width>(\d+)<\/Width>/);
@@ -345,7 +354,9 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
     const width = wMatch ? parseInt(wMatch[1], 10) : 100;
     const height = hMatch ? parseInt(hMatch[1], 10) : 30;
 
-    items.push({ id, name, type, left, top, width, height });
+    const rawTxt = textMatch ? textMatch[1].replace(/&lt;[^&]*&gt;/g, '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim() : '';
+    const graphic = graphicMatch ? graphicMatch[1].trim() : '';
+    items.push({ id, name, type, text: rawTxt, graphic, left, top, width, height });
   }
 
   // Adaptive screen dimension calculation:
@@ -563,14 +574,23 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
   }
   const activeScreenTags = [...activeScreenTagSet];
 
-  // Generate React JSX code (portable: accepts optional apiBaseUrl / wsBaseUrl props)
-  let jsx = `function ${compName}({ apiBaseUrl = '', wsBaseUrl = '' } = {}) {\n`;
+  // Generate React JSX code (portable: accepts optional apiBaseUrl / wsBaseUrl / onNavigate props)
+  let jsx = `function ${compName}({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {\n`;
   jsx += `  const [activeTab, setActiveTab] = useState('main');\n`;
   jsx += `  const [activeActuator, setActiveActuator] = useState(1);\n`;
   jsx += `  const [liveTags, setLiveTags] = useState({});\n`;
   jsx += `  const [opcUaCount, setOpcUaCount] = useState(0);\n\n`;
   jsx += `  useEffect(() => {\n`;
+  jsx += `    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;\n`;
   jsx += `    let alive = true;\n`;
+  jsx += `    const apiBase = apiBaseUrl || '';\n`;
+  jsx += `    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {\n`;
+  jsx += `      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;\n`;
+  jsx += `      const initMap = {}; let g = 0;\n`;
+  jsx += `      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }\n`;
+  jsx += `      setLiveTags(prev => ({ ...initMap, ...prev }));\n`;
+  jsx += `      setOpcUaCount(g);\n`;
+  jsx += `    }).catch(() => {});\n`;
   jsx += `    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');\n`;
   jsx += `    const ws = new WebSocket(wsTarget);\n`;
   jsx += `    ws.onopen = () => {\n`;
@@ -581,7 +601,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
   jsx += `      try {\n`;
   jsx += `        const msg = JSON.parse(evt.data);\n`;
   jsx += `        if (msg.type === 'OPCUA_TAG_UPDATE') {\n`;
-  jsx += `          setLiveTags(msg.tags || {});\n`;
+  jsx += `          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));\n`;
   jsx += `          setOpcUaCount(msg.goodCount || 0);\n`;
   jsx += `        }\n`;
   jsx += `      } catch (_) {}\n`;
@@ -605,8 +625,21 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
     jsx += `      </div>\n`;
   }
 
+  // Deduplicate identical elements at the same coordinates
+  const seenKeys = new Set();
+  const dedupedFgItems = fgItems.filter(el => {
+    const key = `${el.type}|${el.left}|${el.top}|${el.width}|${el.height}|${el.text || el.name}`;
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
+
+  // Sort foreground items by area descending so larger containers sit behind smaller widgets
+  dedupedFgItems.sort((a, b) => ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)));
+
   // Render Foreground Elements
-  fgItems.forEach(el => {
+  dedupedFgItems.forEach(el => {
+    if (el.visible === false) return;
     const isButton = el.type.includes('Button') || el.name.toLowerCase().includes('button') || el.name.toLowerCase().includes('btn') || el.name.toLowerCase().includes('legend');
     const isTextBox = el.type.includes('TextBox') || el.type.includes('Text') || el.name.toLowerCase().includes('text') || el.name.toLowerCase().includes('object_') || el.name.includes('文本');
     const isSymbolicIO = el.type.includes('SymbolicIOField') || el.type.includes('IOField');
@@ -634,7 +667,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       } else if (isDiagonal) {
         // True Diagonal connection trace rendered via vector SVG
         jsx += `      {/* Diagonal Trace: ${el.name} */}\n`;
-        jsx += `      <svg className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '${Math.max(0, el.left)}px', top: '${Math.max(0, el.top)}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        jsx += `      <svg viewBox="0 0 ${el.width} ${el.height}" className="absolute pointer-events-none z-10 overflow-visible" style={{ left: '${Math.max(0, el.left)}px', top: '${Math.max(0, el.top)}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
         jsx += `        <line x1="0" y1="0" x2="${el.width}" y2="${el.height}" stroke="#838C5F" strokeWidth="1.5" strokeOpacity="0.85" />\n`;
         jsx += `      </svg>\n`;
       } else {
@@ -682,7 +715,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         const liveSelExpr = liveSelTag ? `liveTags[${JSON.stringify(el.name)}] ?? liveTags[${JSON.stringify(liveSelTag)}]` : `liveTags[${JSON.stringify(el.name)}]`;
         jsx += `      {/* Header Interactive Selector Dropdown: ${el.name} */}\n`;
         jsx += `      <select value={${liveSelExpr} !== undefined ? String(${liveSelExpr}) : undefined} onChange={(e) => window.onValveSelectorChange && window.onValveSelectorChange('${selectorName}', e.target.value)} className="absolute bg-[#00829E] hover:bg-[#027AAC] border border-[#5AB0D3] text-white ${typo.fontClass} ${typo.fontSize} rounded-sm px-2 shadow-sm cursor-pointer z-30 focus:outline-none focus:ring-1 focus:ring-cyan-300 font-bold" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
-        jsx += `        {${liveSelExpr} !== undefined && <option value={String(${liveSelExpr})}>{String(${liveSelExpr})}</option>}\n`;
+        jsx += `        {(${liveSelExpr}) !== undefined && <option value={String(${liveSelExpr})}>{String(${liveSelExpr})}</option>}\n`;
         if (isGroupSelector) {
           jsx += `        <option value="SelectJGValve">SelectJGValve</option>\n`;
           jsx += `        <option value="Gripper_Valves">JG Gripper Valves</option>\n`;
@@ -705,7 +738,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       } else {
         const isBack = el.name.toLowerCase().includes('back');
         const isLegend = el.name.toLowerCase().includes('legend');
-        let label = isBack ? 'Back' : (isLegend ? 'Legend' : (el.name.replace(/^Button_|^Btn_|^Move_|^Fusszeile_Button_/, '').replace(/_/g, ' ') || 'Button'));
+        let label = el.text ? el.text : (isBack ? 'Back' : (isLegend ? 'Legend' : (el.name.replace(/^Button_|^Btn_|^Move_|^Fusszeile_Button_/, '').replace(/_/g, ' ') || 'Button')));
         
         // Format Siemens Header Manual Operation buttons cleanly (e.g. "Manual OP 1", "Manual OP 2")
         if (el.name.includes('ManualOPMode')) {
@@ -741,10 +774,12 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
       }
     } else if (isGraphic) {
       // Smart graphic asset resolution with screen context
-      const graphicSrc = resolveSiemensGraphic(el.name, screenName);
+      const graphicSrc = resolveSiemensGraphic(el.graphic || el.name, screenName);
       jsx += `      {/* Siemens Graphic View: ${el.name} */}\n`;
       jsx += `      <div className="absolute flex flex-col items-center justify-center pointer-events-auto cursor-pointer group z-10" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
-      jsx += `        <img src="${graphicSrc}" alt="${el.name}" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />\n`;
+      if (graphicSrc) {
+        jsx += `        <img src="${graphicSrc}" alt="${el.name}" className="w-full h-full object-contain filter drop-shadow group-hover:brightness-110 transition" onError={(e)=>{e.target.style.display='none';}} />\n`;
+      }
       jsx += `      </div>\n`;
     } else if (el.type.includes('Circle')) {
       // Indicator LED circle (green / red / gray status lamps)
@@ -894,7 +929,7 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         }
         const fpLookupExpr = `(${fpCandidates.map(c => `liveTags[${JSON.stringify(c)}]`).join(' ?? ')})`;
         jsx += `      {/* Siemens Faceplate Modular Container: ${el.name} */}\n`;
-        jsx += `      {(() => { const _raw = ${fpLookupExpr}; let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\\d+)/); const am = _raw.match(/"alarm":(\\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _dotCls = (_fp && typeof _fp === 'object') ? (_fp.alarm > 0 ? 'bg-red-500' : (_fp.movement > 0 ? 'bg-amber-400' : 'bg-emerald-500')) : 'bg-emerald-500'; const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (\`S:\${_fp.state} A:\${_fp.alarm ?? 0}\`) : ${JSON.stringify(isUltraCompact ? `[${shortTitle}]` : `[FP: ${displayTitle}]`)}; return (\n`;
+        jsx += `      {(() => { const _raw = ${fpLookupExpr}; let _fp = _raw; if (typeof _raw === 'string' && _raw.startsWith('{')) { try { _fp = JSON.parse(_raw); } catch(_) { const sm = _raw.match(/"state":(\\d+)/); const am = _raw.match(/"alarm":(\\d+)/); if (sm) _fp = { state: Number(sm[1]), alarm: am ? Number(am[1]) : 0, movement: 0 }; } } const _hasLive = _fp !== undefined && _fp !== null; const _isAlarm = _fp && typeof _fp === 'object' && _fp.alarm > 0; const _isMoving = _fp && typeof _fp === 'object' && _fp.movement > 0; const _dotCls = _isAlarm ? 'bg-red-500 shadow-[0_0_6px_#ef4444]' : (_isMoving ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]' : 'bg-[#00E600] shadow-[0_0_6px_#00E600]'); const _fpText = (_fp && typeof _fp === 'object' && 'state' in _fp) ? (_isAlarm ? 'ALARM' : (_isMoving ? 'ACTIVE' : 'OK')) : ${JSON.stringify(isUltraCompact ? shortTitle : displayTitle)}; return (\n`;
         jsx += `      <div title={${JSON.stringify(displayTitle)}} className="absolute bg-[#DEDFE1] border border-[#9CAFB7] hover:border-[#027AAC] rounded-sm shadow-sm flex flex-col p-1 overflow-hidden transition z-20 pointer-events-auto" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
         jsx += `        <div className="flex items-center justify-between border-b border-[#C3C3C3] pb-0.5 mb-0.5">\n`;
         jsx += `          <span className="${isUltraCompact ? 'text-[9px]' : 'text-[10px]'} font-bold text-[#027AAC] truncate">${isUltraCompact ? shortTitle : displayTitle}</span>\n`;
@@ -971,7 +1006,8 @@ function parseSimaticXmlToJsx(xmlString, screenName = 'SimaticScreen') {
         }
 
         jsx += `      {/* Actuator Badge: ${el.name} */}\n`;
-        jsx += `      <div className="absolute ${badgeStyle} border rounded-sm flex items-center justify-center text-[10px] leading-tight px-0.5 z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px' }}>\n`;
+        const xmlColorStyle = `${el.backColor ? `, backgroundColor: '${el.backColor}'` : ''}${el.foreColor ? `, color: '${el.foreColor}'` : ''}${el.borderColor ? `, borderColor: '${el.borderColor}'` : ''}`;
+        jsx += `      <div className="absolute ${badgeStyle} border rounded-sm flex items-center justify-center text-[10px] leading-tight px-0.5 z-20" style={{ left: '${el.left}px', top: '${el.top}px', width: '${el.width}px', height: '${el.height}px'${xmlColorStyle} }}>\n`;
         jsx += `        <span className="truncate">${badgeText}</span>\n`;
         jsx += `      </div>\n`;
       } else if (isHeader) {

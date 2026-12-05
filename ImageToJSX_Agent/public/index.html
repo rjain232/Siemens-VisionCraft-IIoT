@@ -1804,7 +1804,12 @@
 
     copyBtn.addEventListener('click', () => {
       if (!latestJsx) return;
-      navigator.clipboard.writeText(latestJsx);
+      const m = latestJsx.match(/function\s+([A-Za-z0-9_]+)/);
+      const exportLine = m ? `\n\nexport default ${m[1]};\n` : '';
+      const portableJsx = latestJsx.startsWith('import React')
+        ? latestJsx
+        : `import React, { useState, useEffect, useRef } from 'react';\n\n${latestJsx}${exportLine}`;
+      navigator.clipboard.writeText(portableJsx);
       copyBtnText.innerText = 'Copied!';
       setTimeout(() => copyBtnText.innerText = 'Copy JSX', 2000);
     });

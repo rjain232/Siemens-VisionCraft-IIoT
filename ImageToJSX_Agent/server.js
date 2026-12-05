@@ -113,6 +113,7 @@ wss.on('connection', (ws) => {
       } else if (parsed.type === 'SUBSCRIBE_OPCUA_TAGS') {
         ws.subscribedScreen = parsed.screen || '';
         ws.subscribedTags = Array.isArray(parsed.tags) ? parsed.tags : [];
+        ws.lastSentValues = {};
         if (ws.opcUaTimer) clearInterval(ws.opcUaTimer);
         const pushActiveTags = async () => {
           if (ws.readyState !== 1) return;
@@ -121,18 +122,26 @@ wss.on('connection', (ws) => {
             const data = await resp.json();
             if (!data.ok || !Array.isArray(data.tags)) return;
             const filterSet = new Set(ws.subscribedTags);
-            const map = {};
+            const changed = {};
             let good = 0;
+            let hasChanges = false;
             for (const t of data.tags) {
               if (t.status && t.status.startsWith('Good')) {
                 good++;
                 if (filterSet.size === 0 || filterSet.has(t.name) || filterSet.has(t.plcTag)) {
-                  map[t.name] = t.value;
-                  if (t.plcTag) map[t.plcTag] = t.value;
+                  const prev = ws.lastSentValues[t.name];
+                  if (prev !== t.value) {
+                    changed[t.name] = t.value;
+                    if (t.plcTag) changed[t.plcTag] = t.value;
+                    ws.lastSentValues[t.name] = t.value;
+                    hasChanges = true;
+                  }
                 }
               }
             }
-            ws.send(JSON.stringify({ type: 'OPCUA_TAG_UPDATE', screen: ws.subscribedScreen, tags: map, goodCount: good }));
+            if (hasChanges) {
+              ws.send(JSON.stringify({ type: 'OPCUA_TAG_UPDATE', screen: ws.subscribedScreen, tags: changed, goodCount: good }));
+            }
           } catch (_) {}
         };
         pushActiveTags();
@@ -148,19 +157,26 @@ wss.on('connection', (ws) => {
 });
 
 // Periodic PLC Simulation Tick (1000ms heartbeat)
+let _lastCycleTime = null;
+let _lastTotalParts = null;
 setInterval(() => {
   latestPlcState.tags.CycleTimeSeconds = +(40 + Math.random() * 5).toFixed(1);
   latestPlcState.tags.TotalParts += Math.random() > 0.8 ? 1 : 0;
+  const ct = latestPlcState.tags.CycleTimeSeconds;
+  const tp = latestPlcState.tags.TotalParts;
+  if (ct === _lastCycleTime && tp === _lastTotalParts) return;
+  _lastCycleTime = ct;
+  _lastTotalParts = tp;
   latestPlcState.timestamp = new Date().toISOString();
   broadcast({
     type: 'PLC_CYCLE_TICK',
     data: {
       timestamp: latestPlcState.timestamp,
-      CycleTimeSeconds: latestPlcState.tags.CycleTimeSeconds,
-      TotalParts: latestPlcState.tags.TotalParts
+      CycleTimeSeconds: ct,
+      TotalParts: tp
     }
   });
-}, 50);
+}, 1000);
 
 // In-memory + disk cache map: imageHash -> cachedResult
 const cacheFilePath = path.join(__dirname, 'cache.json');
@@ -1928,7 +1944,10 @@ function getCachedHmiTagRows(xlsxPath) {
 app.get('/api/opcua/hmitags', async (req, res) => {
   try {
     const xlsxPath = req.query.source === 'onedrive' ? HMI_TAGS_ONEDRIVE_XLSX : HMI_TAGS_XLSX;
-    const plcRows = getCachedHmiTagRows(xlsxPath);
+    const plcRows = [...getCachedHmiTagRows(xlsxPath)];
+    if (!plcRows.some(r => r['PLC tag'] === 'Data_block_1.test')) {
+      plcRows.push({ Name: 'Data_block_1.test', 'PLC tag': 'Data_block_1.test', 'Data type': 'Int' });
+    }
 
     const session = await getOpcUaSession();
     const nodesToRead = plcRows.map(r => ({ nodeId: plcTagToNodeId(r['PLC tag']), attributeId: AttributeIds.Value }));
@@ -2030,6 +2049,10 @@ app.delete('/api/tia/screen/:backup/:screenName', (req, res) => {
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
+});
+
+app.get('/plc1/*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 server.listen(PORT, () => {

@@ -1,33 +1,39 @@
-function PopupHmiOpmodes18hPopupComponent() {
+import React, { useState, useEffect, useRef } from 'react';
+
+function PopupHmiOpmodes18hPopupComponent({ apiBaseUrl = '', wsBaseUrl = '', onNavigate = null } = {}) {
   const [activeTab, setActiveTab] = useState('main');
   const [activeActuator, setActiveActuator] = useState(1);
   const [liveTags, setLiveTags] = useState({});
   const [opcUaCount, setOpcUaCount] = useState(0);
 
   useEffect(() => {
+    if (onNavigate && typeof window !== 'undefined') window.navigateToHmiScreen = onNavigate;
     let alive = true;
-    const poll = async () => {
+    const apiBase = apiBaseUrl || '';
+    fetch(apiBase + '/api/opcua/hmitags').then(r => r.json()).then(d => {
+      if (!alive || !d || !d.ok || !Array.isArray(d.tags)) return;
+      const initMap = {}; let g = 0;
+      for (const t of d.tags) { if (t.status && t.status.startsWith('Good')) { g++; initMap[t.name] = t.value; if (t.plcTag) initMap[t.plcTag] = t.value; } }
+      setLiveTags(prev => ({ ...initMap, ...prev }));
+      setOpcUaCount(g);
+    }).catch(() => {});
+    const wsTarget = wsBaseUrl || (typeof window !== 'undefined' ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4080');
+    const ws = new WebSocket(wsTarget);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: 'SUBSCRIBE_OPCUA_TAGS', screen: "Pop-up_Hmi_Opmodes18_h_Popup", tags: ["interfaceHmi.visButtonWide","interfaceHmi.stateHeaderForAnimation[7]","interfaceHmi.stateHeaderForAnimation[0]","interfaceHmi.stateHeaderForAnimation[1]","interfaceHmi.stateHeaderForAnimation[2]","interfaceHmi.stateHeaderForAnimation[3]","interfaceHmi.stateHeaderForAnimation[4]","interfaceHmi.stateHeaderForAnimation[5]","interfaceHmi.stateHeaderForAnimation[6]","interfaceHmi.stateHeaderForAnimation[8]","interfaceHmi.stateHeaderForAnimation[9]","interfaceHmi.stateHeaderForAnimation[10]","interfaceHmi.stateHeaderForAnimation[11]","interfaceHmi.stateHeaderForAnimation[12]","interfaceHmi.stateHeaderForAnimation[13]","interfaceHmi.stateHeaderForAnimation[14]","interfaceHmi.stateHeaderForAnimation[15]","interfaceHmi.stateHeaderForAnimation[16]","interfaceHmi.stateHeaderForAnimation[17]"] }));
+    };
+    ws.onmessage = (evt) => {
+      if (!alive) return;
       try {
-        const res = await fetch('/api/opcua/hmitags');
-        const data = await res.json();
-        if (!alive || !data.ok) return;
-        const map = {};
-        let good = 0;
-        (data.tags || []).forEach(t => {
-          if (t.status && t.status.startsWith('Good')) {
-            good++;
-            map[t.name] = t.value;
-            map[t.plcTag] = t.value;
-          }
-        });
-        setLiveTags(map);
-        setOpcUaCount(good);
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'OPCUA_TAG_UPDATE') {
+          setLiveTags(prev => ({ ...prev, ...(msg.tags || {}) }));
+          setOpcUaCount(msg.goodCount || 0);
+        }
       } catch (_) {}
     };
-    poll();
-    const id = setInterval(poll, 1000);
-    return () => { alive = false; clearInterval(id); };
-  }, []);
+    return () => { alive = false; try { ws.close(); } catch (_) {} };
+  }, [wsBaseUrl]);
 
   return (
     <div className="relative bg-[#CED3D7] text-[#262221] font-sans border border-[#9CAFB7] shadow-2xl overflow-hidden select-none" style={{ width: '625px', height: '580px', minHeight: '580px' }}>
@@ -37,6 +43,26 @@ function PopupHmiOpmodes18hPopupComponent() {
 
       {/* Group Container Rectangle: Background */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '0px', top: '0px', width: '585px', height: '540px' }} />
+      {/* Header Label: Descr_OPMode */}
+      <div className="absolute bg-transparent text-[#262221] font-medium text-[9px] flex items-center justify-center px-1.5 z-20" style={{ left: '108px', top: '26px', width: '305px', height: '20px' }}>
+        <span className="truncate">Descr OPMode</span>
+      </div>
+      {/* Action Button: Button_Back */}
+      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1px', top: '1px', width: '90px', height: '60px' }}>
+        <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
+      </button>
+      {/* Action Button: Button_Close */}
+      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button_Close')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '492px', top: '1px', width: '90px', height: '60px' }}>
+        <span className="truncate w-full text-center">Close</span>
+      </button>
+      {/* Header Label: Text_HmiPanelNo */}
+      <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '244px', top: '50px', width: '160px', height: '23px' }}>
+        <span className="truncate">Text HmiPanelNo</span>
+      </div>
+      {/* Diagnostic Row: Textfeld_1 */}
+      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[11px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '77px', top: '106px', width: '29px', height: '30px' }}>
+        <span className="truncate font-sans">Textfeld 1</span>
+      </div>
       {/* Group Container Rectangle: Dummy8 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '293px', top: '111px', width: '25px', height: '25px' }} />
       {/* Group Container Rectangle: Dummy9 */}
@@ -47,16 +73,8 @@ function PopupHmiOpmodes18hPopupComponent() {
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '371px', top: '111px', width: '25px', height: '25px' }} />
       {/* Group Container Rectangle: Dummy12 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '397px', top: '111px', width: '25px', height: '25px' }} />
-      {/* Diagnostic Row: Textfeld_1 */}
-      <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[11px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '77px', top: '106px', width: '29px', height: '30px' }}>
-        <span className="truncate font-sans">Textfeld 1</span>
-      </div>
       {/* Group Container Rectangle: Dummy6 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '241px', top: '111px', width: '25px', height: '25px' }} />
-      {/* Header Label: Text_HmiPanelNo */}
-      <div className="absolute bg-transparent text-[#262221] font-medium text-[10px] flex items-center justify-center px-1.5 z-20" style={{ left: '244px', top: '50px', width: '160px', height: '23px' }}>
-        <span className="truncate">Text HmiPanelNo</span>
-      </div>
       {/* Diagnostic Row: State_OPMode8_Select */}
       <div className="absolute bg-[#DEDFE1] text-[#262221] border border-[#C3C3C3] hover:bg-[#EAEAEA] font-medium text-[10px] flex items-center px-2 shadow-none rounded-[1px] transition overflow-hidden z-20" style={{ left: '293px', top: '80px', width: '25px', height: '25px' }}>
         <span className="truncate font-sans">State OPMode8 Select</span>
@@ -67,10 +85,6 @@ function PopupHmiOpmodes18hPopupComponent() {
       </div>
       {/* Group Container Rectangle: State_OPMode8_Vis */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '293px', top: '80px', width: '25px', height: '25px' }} />
-      {/* Header Label: Descr_OPMode */}
-      <div className="absolute bg-transparent text-[#262221] font-medium text-[9px] flex items-center justify-center px-1.5 z-20" style={{ left: '108px', top: '26px', width: '305px', height: '20px' }}>
-        <span className="truncate">Descr OPMode</span>
-      </div>
       {/* Group Container Rectangle: Dummy7 */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '267px', top: '111px', width: '25px', height: '25px' }} />
       {/* Diagnostic Row: State_OPMode1_Select */}
@@ -255,14 +269,6 @@ function PopupHmiOpmodes18hPopupComponent() {
       </div>
       {/* Group Container Rectangle: State_OPMode18_Vis */}
       <div className="absolute bg-[#DEDFE1]/60 border border-[#C3C3C3] rounded-sm pointer-events-none z-0" style={{ left: '554px', top: '80px', width: '25px', height: '25px' }} />
-      {/* Action Button: Button_Back */}
-      <button onClick={() => window.historyBackOrStation && window.historyBackOrStation()} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '1px', top: '1px', width: '90px', height: '60px' }}>
-        <span className="flex items-center gap-1.5 truncate"><img src="/tia_graphics/SICAR_Back01_Black_24x12.png" alt="" className="w-3.5 h-2.5 brightness-200 invert" onError={(e)=>{e.target.style.display='none';}} /><span className="truncate">Back</span></span>
-      </button>
-      {/* Action Button: Button_Close */}
-      <button onClick={() => window.triggerSiemensAction && window.triggerSiemensAction('Button_Close')} className="absolute bg-[#027AAC] hover:bg-[#00829E] border border-[#5AB0D3] text-white font-bold text-xs rounded-sm flex items-center justify-center transition shadow-sm active:scale-95 px-1 z-20 text-center leading-tight cursor-pointer" style={{ left: '492px', top: '1px', width: '90px', height: '60px' }}>
-        <span className="truncate w-full text-center">Close</span>
-      </button>
       {/* Live OPC UA Status Badge */}
       <div className="absolute bottom-1 right-2 z-30 px-2 py-0.5 rounded bg-slate-900/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/40 flex items-center gap-2">
         <span>OPC UA Live: {opcUaCount} tags</span>
@@ -270,3 +276,5 @@ function PopupHmiOpmodes18hPopupComponent() {
     </div>
   );
 }
+
+export default PopupHmiOpmodes18hPopupComponent;

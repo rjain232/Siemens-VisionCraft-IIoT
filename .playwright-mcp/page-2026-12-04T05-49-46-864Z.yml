@@ -1,0 +1,359 @@
+- generic [ref=f5e1]:
+  - link [ref=f5e2] [cursor=pointer]: Zu den Hauptinhalten springen
+  - link [ref=f5e3] [cursor=pointer]:
+    - /url: https://support.google.com/websearch/answer/181196?hl=de
+    - text: Hilfe zur Barrierefreiheit
+  - dialog "Bevor Sie zur Google Suche weitergehen" [active]:
+    - generic [ref=f5e10]:
+      - generic [ref=f5e12]:
+        - img "Google" [ref=f5e13]
+        - generic [ref=f5e14]:
+          - 'button "Sprache: ‪Deutsch‬" [ref=f5e16] [cursor=pointer]':
+            - generic [ref=f5e17]: de
+          - link "Anmelden" [ref=f5e19] [cursor=pointer]
+      - generic [ref=f5e20]:
+        - heading "Bevor Sie zu Google weitergehen" [level=1] [ref=f5e21]
+        - generic [ref=f5e22]:
+          - generic [ref=f5e23]:
+            - text: Wir verwenden
+            - link "Cookies" [ref=f5e24] [cursor=pointer]:
+              - /url: https://policies.google.com/technologies/cookies?utm_source=ucbs&hl=de
+            - text: und Daten einschließlich IP-Adressen, um
+            - list [ref=f5e25]:
+              - listitem [ref=f5e26]: Google-Dienste zu erbringen und zu betreiben
+              - listitem [ref=f5e27]: Ausfälle zu prüfen und Maßnahmen gegen Spam, Betrug und Missbrauch zu ergreifen
+              - listitem [ref=f5e28]: Zielgruppeninteraktionen und Websitestatistiken zu analysieren, um zu verstehen, wie unsere Dienste verwendet werden, und die Qualität dieser Dienste zu verbessern
+          - generic [ref=f5e29]:
+            - text: Wenn Sie „Alle akzeptieren“ auswählen, verwenden wir Cookies und Daten einschließlich IP-Adressen auch, um
+            - list [ref=f5e30]:
+              - listitem [ref=f5e31]: neue Dienste zu entwickeln und zu verbessern
+              - listitem [ref=f5e32]: Werbung auszuliefern und ihre Effektivität zu messen
+              - listitem [ref=f5e33]: je nach Ihren Einstellungen personalisierte Inhalte anzuzeigen
+              - listitem [ref=f5e34]: personalisierte Werbung anzuzeigen, abhängig von Ihren Einstellungen
+            - generic [ref=f5e35]: Wenn Sie „Alle ablehnen“ auswählen, verwenden wir Cookies oder IP-Adressen nicht für diese zusätzlichen Zwecke.
+          - generic [ref=f5e36]: Nicht personalisierte Inhalte werden u. a. von Inhalten, die Sie sich gerade ansehen, Aktivitäten in Ihrer aktiven Suchsitzung und Ihrem Standort beeinflusst. Nicht personalisierte Werbung wird von den Inhalten, die Sie sich gerade ansehen, und Ihrem allgemeinen Standort beeinflusst. Personalisierte Inhalte und Werbung können auch relevantere Ergebnisse, Empfehlungen und individuelle Werbung enthalten, die auf früheren Aktivitäten in diesem Browser, etwa Suchanfragen bei Google, beruhen. Sofern relevant, verwenden wir Cookies und Daten außerdem, um Inhalte und Werbung altersgerecht zu gestalten.
+          - generic [ref=f5e37]: Wählen Sie „Weitere Optionen“ aus, um sich zusätzliche Informationen anzusehen, einschließlich Details zum Verwalten Ihrer Datenschutzeinstellungen. Sie können auch jederzeit g.co/privacytools besuchen.
+      - generic [ref=f5e38]:
+        - generic [ref=f5e39]:
+          - button "Alle ablehnen" [ref=f5e40] [cursor=pointer]
+          - button "Alle akzeptieren" [ref=f5e41] [cursor=pointer]
+        - link "Weitere Optionen für Personalisierungseinstellungen und Cookies" [ref=f5e43] [cursor=pointer]:
+          - generic "Weitere Optionen für Personalisierungseinstellungen und Cookies" [ref=f5e44]: Weitere Optionen
+      - generic [ref=f5e45]:
+        - link "Datenschutz" [ref=f5e46] [cursor=pointer]:
+          - /url: https://policies.google.com/privacy?hl=de&fg=1&utm_source=ucbs
+        - generic [aria-hidden] [ref=f5e47]: ·
+        - link "Nutzungsbedingungen" [ref=f5e48] [cursor=pointer]:
+          - /url: https://policies.google.com/terms?hl=de&fg=1&utm_source=ucbs
+  - generic [ref=f5e53]:
+    - search [ref=f5e54]:
+      - generic [ref=f5e56]:
+        - link [ref=f5e58] [cursor=pointer]:
+          - /url: https://www.google.com/webhp?hl=de&ictx=2&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQPXoECAcQZA
+        - generic [ref=f5e61]:
+          - combobox [ref=f5e63]: Taco Bell Biggie Hunger Rice Bowl Max Paneer Pune Zomato Taco Bell Biggie Hunger Rice Bowl Max Paneer Pune Zomato
+          - generic [ref=f5e64]:
+            - button [ref=f5e68] [cursor=pointer]
+            - generic [ref=f5e73]:
+              - button [ref=f5e76] [cursor=pointer]
+              - button [ref=f5e81] [cursor=pointer]
+    - generic [ref=f5e84]:
+      - button [ref=f5e86] [cursor=pointer]
+      - button [ref=f5e87] [cursor=pointer]
+      - generic [ref=f5e94]:
+        - button [ref=f5e96] [cursor=pointer]
+        - link [ref=f5e101] [cursor=pointer]:
+          - /url: https://accounts.google.com/ServiceLogin?hl=de&passive=true&continue=https://www.google.com/search%3Fq%3DTaco%2BBell%2BBiggie%2BHunger%2BRice%2BBowl%2BMax%2BPaneer%2BPune%2BZomato%26sei%3DeVQSa74yi6vFzw-P_vbYDA&ec=futura_srp_og_si_72236_p
+          - generic: Anmelden
+  - generic [ref=f5e103]:
+    - navigation [ref=f5e109]:
+      - list [ref=f5e112]:
+        - listitem [ref=f5e113]:
+          - link [ref=f5e116] [cursor=pointer]:
+            - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&udm=50&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&aep=1&ntc=1&cs=0&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ2J8OegQIGBAD
+            - generic [ref=f5e117]: KI‑Modus
+        - listitem [ref=f5e120]:
+          - link [disabled] [ref=f5e121]:
+            - generic [ref=f5e122]: Alle
+        - listitem [ref=f5e124]:
+          - link [ref=f5e125] [cursor=pointer]:
+            - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&udm=2&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQtKgLegQIHhAB
+            - generic [ref=f5e126]: Bilder
+        - listitem [ref=f5e128]:
+          - link [ref=f5e129] [cursor=pointer]:
+            - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&udm=short_vids&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQs6gLegQIHRAB
+            - generic [ref=f5e130]: Kurze Videos
+        - listitem [ref=f5e132]:
+          - link [ref=f5e133] [cursor=pointer]:
+            - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&udm=vids&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQtKgLegQIHBAB
+            - generic [ref=f5e134]: Videos
+        - listitem [ref=f5e136]:
+          - link [ref=f5e137] [cursor=pointer]:
+            - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&tbm=nws&source=lnms&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ0pQJegQIGxAB
+            - generic [ref=f5e138]: News
+        - listitem [ref=f5e140]:
+          - link [ref=f5e141] [cursor=pointer]:
+            - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&udm=web&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8lBSAN6uWGqSsyW6Z7Mi3hQ6YAt05UsezFxAbeg76Ft_TNPdIHPAGx4yZ2XA4MRuNBcaprkhlwlOCaZEKUlKCA6hnz1Ydfz8FLQY9S4v-PYi1bIow9TThLaDpTtX3MC1cV3StzAu3FAp_lVjW9-Eo2eKZtqxMdcXIm1OY4QSdlYxPf6er&q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQs6gLegQIGhAB
+            - generic [ref=f5e142]: Web
+        - listitem [ref=f5e144]:
+          - button [ref=f5e145] [cursor=pointer]:
+            - generic [ref=f5e146]: Mehr
+    - heading [level=1] [ref=f5e152]: Suchergebnisse
+    - generic [ref=f5e158]:
+      - generic [ref=f5e159]: Looking for results in English?
+      - link [ref=f5e160] [cursor=pointer]:
+        - /url: "#"
+      - link [ref=f5e164] [cursor=pointer]:
+        - /url: /setprefs?sig=0_u9ek-gMqVz7MzfhZ8xxsHbe17CY%3D&source=en_ignored_notification&prev=https://www.google.com/search?q%3DTaco%2BBell%2BBiggie%2BHunger%2BRice%2BBowl%2BMax%2BPaneer%2BPune%2BZomato%26sei%3DeVQSa74yi6vFzw-P_vbYDA&hl=en&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQhoQCKAF6BAgTEAQ
+        - text: Change to English
+      - link [ref=f5e165] [cursor=pointer]:
+        - /url: "#"
+        - text: Weiter auf Deutsch anzeigen
+      - link [ref=f5e167] [cursor=pointer]:
+        - /url: /preferences?lang=1&hl=de&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQiIQCKAN6BAgTEAY#languages
+        - text: Spracheinstellungen
+    - main [ref=f5e169]:
+      - generic [ref=f5e186]:
+        - heading [level=2] [ref=f5e190]:
+          - generic [ref=f5e191]:
+            - generic [ref=f5e192]: Denkprozess läuft
+            - generic [ref=f5e194]: Suchen
+            - generic [ref=f5e207]: Ich denke noch etwas länger nach
+        - progressbar [ref=f5e210]
+      - generic [ref=f5e333]:
+        - generic [ref=f5e337]:
+          - generic [ref=f5e340]:
+            - heading [level=2] [ref=f5e341]: Web results
+            - generic [ref=f5e342]:
+              - generic [ref=f5e345]:
+                - link [ref=f5e347] [cursor=pointer]:
+                  - /url: /goto?url=CAESdQHEIkXXR1vA_OjV_cHsSDZlKli82tlRrebCd73Zb2p52iIMeKojZE13qD9AIxeHcDx2l9S2ZxIfRG6HGrO3F8kWXWhlR4mBDexyFoWkCPXJdIH33svgP4kqOMHc7peQ6-9446dl1ZWuz9eCodXgIPL61LKJhA&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - heading [level=3] [ref=f5e348]: Taco Bell, Karve Nagar order online
+                  - generic [ref=f5e354]:
+                    - generic [ref=f5e355]: Zomato
+                    - generic [ref=f5e357]: https://www.zomato.com › pune
+                - generic [ref=f5e359]:
+                  - generic [ref=f5e360]: ·
+                  - link [ref=f5e361] [cursor=pointer]:
+                    - /url: /goto?url=CAESvwEBxCJF1wqJPX1frbr_KoLcOUxTCdj8YhDOIQbK_mhO3JAM_9UoI4ny4ZggYBxJbnD0qgb0A840Dfzq0OXVSEFwIf3H9Ud4WRvdEKcTS4g1x-O4tGi-zK8xNorT0gq6Fd9DrmHMQDIa244AOwuk6cpxTN3i2w_LpMto9k94WDHtKiIDoPzoG2A9u4XmpZE_X1OG5Bh5maweDTKjDKmzfmOTwdihSUDF7Uh33aKO0XALcS3FdqSwlpEOuigDR_ytZg&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                    - text: Diese Seite übersetzen
+                - button [ref=f5e366] [cursor=pointer]
+              - generic [ref=f5e373]:
+                - text: ... Rice Bowl ... (
+                - emphasis [ref=f5e374]: Biggie Hunger) Maxx Protein Bowl - Paneer
+                - text: . ₹389. ADD. customizable. Biggie Hunger Maxx Protein Bowl -- A 31 gram protein-packed meal bowl with ...
+              - generic [ref=f5e377]:
+                - img [ref=f5e379]: 3,6(61)
+                - button [ref=f5e385]
+          - generic [ref=f5e392]:
+            - generic [ref=f5e395]:
+              - link [ref=f5e397] [cursor=pointer]:
+                - /url: /goto?url=CAESdQHEIkXXm-ugYw3_G56aa4Z5ZLck-soyPKOpgJPCqAKvDnRBmK0FceMojvMDhUgksKZeigV76C6MH8AmXw4ghLh0k_ymLur-5YdLapOX9rQS_DuKYguFQfzdq8msSNbKlUA8HebZnL_2GFz06A1R9wAi5eoCrQ&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e398]: Taco Bell, Viman Nagar order online
+                - generic [ref=f5e404]:
+                  - generic [ref=f5e405]: Zomato
+                  - generic [ref=f5e407]: https://www.zomato.com › pune
+              - generic [ref=f5e409]:
+                - generic [ref=f5e410]: ·
+                - link [ref=f5e411] [cursor=pointer]:
+                  - /url: /goto?url=CAESvwEBxCJF19OkrU9g3Q3eJqHWJO_QuKG7OP6Z2NB2g1Ba9d7sRilw5Ekd3dQh90u065wxrnKJkuPts21J1VU_cMcuwhdtHNqf679Ers1RItkJkbQkQ-nXpsr9pRHC54ak8Mz-qYZs74yrXFGVfwTROzsAurldlqzFZyVlbt_PeY1IZOPxyEz7Rm969QV8-DaaPyl_MxqHYliaq35_a2ObAH5HOYvVAX9ilCZPptRs_LKYl0mZyZbVMstT4DD93P77UQ&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - text: Diese Seite übersetzen
+              - button [ref=f5e416] [cursor=pointer]
+            - generic [ref=f5e423]:
+              - text: Squad Party Packs / Buckets · Squad Hunger 1.5 Kg Rice Bowl - Non-Veg. ₹1047 ; High on Protein · (Big
+              - emphasis [ref=f5e424]: gie
+              - text: Hunger) Maxx Protein Bowl-Chicken. ₹399 ; Newly Launched.
+            - generic [ref=f5e427]:
+              - img [ref=f5e429]: 3,8(332)
+              - button [ref=f5e435]
+          - generic [ref=f5e442]:
+            - generic [ref=f5e445]:
+              - link [ref=f5e447] [cursor=pointer]:
+                - /url: /goto?url=CAESVgHEIkXXISfQa-IGIuXesy4Ee42iKdMEpuWecB9pdpRxH4lC2zsoJHd0PQcFpTf_6TrkyXW9Yevbaf8GdKoyuPmptXdZ1LP4dFGb85loQ9cOhHwKViDU&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e448]: Taco Bell
+                - generic [ref=f5e457]:
+                  - generic [ref=f5e458]: tacobell.co.in
+                  - generic [ref=f5e460]: https://www.tacobell.co.in
+              - generic [ref=f5e462]:
+                - generic [ref=f5e463]: ·
+                - link [ref=f5e464] [cursor=pointer]:
+                  - /url: /goto?url=CAESnwEBxCJF1xnZOcnTyjgWWOXHD2_guORjJgNCicI3cVZ9XXiNRsHk6qppkfasfAAj3ZCskvgGcVoRTjJ0iX_b5zzzcc8ob5qMax8nDu9gXB6ZocUVssfI21PZ7XaZxl6N0P-QXQ1jlglQ33aZ0G32KrYJPAqh9i3pgqhehZTgHXgk_jMFM0B4VJWxYOya080CclmZySWfWIZNmqXgaP-8Ur8&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - text: Diese Seite übersetzen
+              - button [ref=f5e469] [cursor=pointer]
+            - generic [ref=f5e476]:
+              - text: A hearty mix of seasoned
+              - emphasis [ref=f5e477]: rice
+              - text: ",Chipotle chicken, pinto beans, fresh veggies, indulgent sour cream, and crunchy seasoned nachos, topped with our crispy chicken ..."
+          - generic [ref=f5e481]:
+            - generic [ref=f5e484]:
+              - link [ref=f5e486] [cursor=pointer]:
+                - /url: /goto?url=CAESaQHEIkXX8viv4PpMjvx_WDwHSRzGW6SoJPtcesJQ45N8sacFRVc3LmYilsHwdaJWGGMKQPoxlZ-cjuuHo9Sp0I0Rl2DxON2OPElyMDEVITfv7Ook8EmNZkVazSmbUG5x7SWHFR6-q0DGJg&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e487]: Bowl'd by maxx flavour, maxx taste and maxx protein ...
+                - generic [ref=f5e493]:
+                  - generic [ref=f5e494]: Instagram · tacobellindia
+                  - generic [ref=f5e496]: Ca. 30 „Gefällt mir“-Angaben · vor 7 Monaten
+              - button [ref=f5e502] [cursor=pointer]
+            - generic [ref=f5e509]:
+              - text: Introducing our Mexican Burrito
+              - emphasis [ref=f5e510]: Bowl
+              - text: – loaded with grilled
+              - emphasis [ref=f5e511]: paneer
+              - text: ", protein-packed rajma, sweet corn, sautéed veggies and flavourful herbed"
+              - emphasis [ref=f5e512]: rice
+              - text: .
+          - generic [ref=f5e516]:
+            - generic [ref=f5e519]:
+              - link [ref=f5e521] [cursor=pointer]:
+                - /url: /goto?url=CAESdgHEIkXXOLhGOIxuwsxodyNJCLEJw9-x2qcJS5kjTE8yaScBkycBVUVhlXN1RW4C98NNqKCa19obKvAkxp7EJ4v5N8GDX8h19Ug8v6a3WwEaivK0Ka6FJBMeWO8Ieef3ZJd2zKfobcSyUcIZTpOaeV2stH7o1Ls&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e522]: Order from Taco Bell online in Pune
+                - generic [ref=f5e528]:
+                  - generic [ref=f5e529]: Swiggy
+                  - generic [ref=f5e531]: https://www.swiggy.com › pune
+              - generic [ref=f5e533]:
+                - generic [ref=f5e534]: ·
+                - link [ref=f5e535] [cursor=pointer]:
+                  - /url: /goto?url=CAESwAEBxCJF141VhFboE6Qav2L9bai8-MapVNMTUB5ChAamj3ynx8CeIxR0Ja-Gady9vnjWzoKZBbi27TznmDAsBbU3qRjAalFJGm9EEGqtW6kmFjQedFWW_IWIonJJIS5HLzgOpMeYuKsN-3FczxlNjcOkvIoVRuOn2xOsDp9kC8HgimnYcpv8m1gribBe6cI-w4gZPfaBl_Jyv_6XCImY3x_rczRH5gvtZ1klDI5Q1a6vIjcHQXFYlRULUOvX94lt1rM&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - text: Diese Seite übersetzen
+              - button [ref=f5e540] [cursor=pointer]
+            - generic [ref=f5e547]:
+              - text: (Biggie Hunger) Maxx Protein Bowl - Paneer. 389. 4.2. (7).
+              - emphasis [ref=f5e548]: Biggie Hunger Maxx Protein Bowl
+              - text: "-- A 31 gram protein-packed meal bowl with grilled Mexican paneer ..."
+            - generic [ref=f5e551]:
+              - generic [ref=f5e552]:
+                - img [ref=f5e553]: 4,2(4.500)
+                - text: ·
+              - text: "Preisspanne: ₹300 for two"
+              - button [ref=f5e559]
+          - generic [ref=f5e566]:
+            - generic [ref=f5e569]:
+              - link [ref=f5e571] [cursor=pointer]:
+                - /url: /goto?url=CAEScAHEIkXXduzA3_i59hVEzgwbHlq4yYHfvpr1DsrMTjymAMegRv7klP824vjVivk-s-Nk6tdA9rnofwsWruYyaZkfacb5gOtHSzvBOGLxeeqF22AHx6nwajP-BxsQ6Dr9-XeDh_kyn30qutLQsdOHpSA&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e572]: Reviews of Taco Bell, FC Road, Pune
+                - generic [ref=f5e578]:
+                  - generic [ref=f5e579]: Zomato
+                  - generic [ref=f5e581]: https://www.zomato.com › pune
+              - generic [ref=f5e583]:
+                - generic [ref=f5e584]: ·
+                - link [ref=f5e585] [cursor=pointer]:
+                  - /url: /goto?url=CAESuQEBxCJF146AuHiwBrCSpv5rnt79oBijtCXFpukJfNyAccvz7NtKCpmV7Ren7L2_xFoMCN2xrwt49Uvzwo-INYADB4wzHiOnN7-BKHL5us7-lBUFN7UprDEf7EojFM5VusabYtQohFyWP7m1TCdsazBhExYJxO51mDzhkmBBgyhQYNN4PThSZYV1VG0pOZxZsvsuVhMhX57n-LpQCMW42FX90y74mT6ltg5p58cicqnVLwip1w_T8zyjoA&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - text: Diese Seite übersetzen
+              - button [ref=f5e590] [cursor=pointer]
+            - generic [ref=f5e597]:
+              - emphasis [ref=f5e598]: Extremely disappointed with our recent order of the crispy taco and rice bowl
+              - text: . The food quality was the worst we've had, and the taste was terrible. We are ...
+            - generic [ref=f5e601]:
+              - img [ref=f5e603]: 4,0(418)
+              - button [ref=f5e609]
+          - generic [ref=f5e618]:
+            - generic [ref=f5e621]:
+              - link [ref=f5e623] [cursor=pointer]:
+                - /url: /goto?url=CAESbAHEIkXX1h89QcCIswNiHffucU3-Tvli3Wg9oWwB74RL6OMmlaWraw4Zq_naqiuvyfCYDgqQmbddMKris_PxbJT_NyDLm4wCuhzC_pQI_5abN3wyMc1mughAQZC17bkhCIrgH9UyhkXsbCaOfQ&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e624]: Priorities sorted. Ifykyk [Tacobell India, big baddie bowl, food ...
+                - generic [ref=f5e630]:
+                  - generic [ref=f5e631]: Instagram · tacobellindia
+                  - generic [ref=f5e633]: Ca. 40 „Gefällt mir“-Angaben · vor 6 Monaten
+              - button [ref=f5e639] [cursor=pointer]
+            - generic [ref=f5e644]:
+              - link [ref=f5e645] [cursor=pointer]:
+                - /url: /goto?url=CAESbAHEIkXX1h89QcCIswNiHffucU3-Tvli3Wg9oWwB74RL6OMmlaWraw4Zq_naqiuvyfCYDgqQmbddMKris_PxbJT_NyDLm4wCuhzC_pQI_5abN3wyMc1mughAQZC17bkhCIrgH9UyhkXsbCaOfQ&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - generic [ref=f5e646]: 0:07
+              - generic [ref=f5e655]: Curiosity brought me to Taco Bell, and the taste made me stay! ❤️ Crunchy Wheat Taco + Seasoned Crispy Fries + Pepsi. Meal Mania starts at ₹ ...
+          - generic [ref=f5e660]:
+            - generic [ref=f5e663]:
+              - link [ref=f5e665] [cursor=pointer]:
+                - /url: /goto?url=CAEScwHEIkXXBOSHnCIljArPbBhYP1NK_t051NdFIV97gpLEiJEhI51dp3jLIu7CcdzwqOcOXLT8E7M6YKIbSONJRus6iC42Hf6ZmBEQlyfdlRnvZmGm4w_zOOMLDjURMvTNQ_qN01O0eOarbH3dOhLMtEZ2Hn4&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e666]: Taco Bell, Hinjawadi order online
+                - generic [ref=f5e672]:
+                  - generic [ref=f5e673]: Zomato
+                  - generic [ref=f5e675]: https://www.zomato.com › pune
+              - generic [ref=f5e677]:
+                - generic [ref=f5e678]: ·
+                - link [ref=f5e679] [cursor=pointer]:
+                  - /url: /goto?url=CAESvQEBxCJF10yMdt1fVFDOioUSBuLSPYwsLmU8xm9Jp9RXePr-ShAQqR1z6Un3AWWNLaTHr7M-Ydon5jFrnoHJzjBSe4IaLtpuBd82I43aeFIoA_MmR-hIYt2fZTyVfTAnAAzXcoQgT6eU_x332-10lR4IUDLZkDW9xBzHRLKQVY3vwtZidNzycEv7XmrawNkyCh2cGdjRiE8A7sDGK8WtZxWgwGHHSTwz1Jbnc8U-e8DPz0-4gxNmVw7YDLIyOj0&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                  - text: Diese Seite übersetzen
+              - button [ref=f5e684] [cursor=pointer]
+            - generic [ref=f5e691]:
+              - text: ... Rice Bowl ... (
+              - emphasis [ref=f5e692]: Biggie Hunger) Maxx Protein Bowl - Paneer
+              - text: . ₹389. ADD. dapat dikustomisasi. Biggie Hunger Maxx Protein Bowl -- A 31 gram protein-packed meal bowl ...
+            - generic [ref=f5e695]:
+              - img [ref=f5e697]: 4,1(231)
+              - button [ref=f5e703]
+          - generic [ref=f5e712]:
+            - generic [ref=f5e715]:
+              - link [ref=f5e717] [cursor=pointer]:
+                - /url: /goto?url=CAESzAEBxCJF1-0U7u9rsYTa-SKtb1rwC1ZMJoc-Q0oWaKmB6JkIxkyNyYhQ7Q_brEi8ANdzMuNu0zF-1AZC4suaHI8MoT_LyyKMMEAQApD_A3Q86roG4-cgDnWVixue-MhJhRH9ytn7b6tOXEX2CyRQ9hYbzAgFshHzTG4QLxXL5r7YUyDXdILW3Ajzx75oYCur-NPwhbnUwZHklGYDYsBfouJNquLvb1L-ZBScw14W0BGPH8sLRYCpl9C2IOZ0-5Yk7aX7osfXPKTqredJefM&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - heading [level=3] [ref=f5e718]: The Big Baddie Bowl is just ticking to blow up your feed and ...
+                - generic [ref=f5e724]:
+                  - generic [ref=f5e725]: Facebook · Taco Bell India
+                  - generic [ref=f5e727]: 5 Reaktionen · vor 1 Jahr
+              - button [ref=f5e733] [cursor=pointer]
+            - generic [ref=f5e738]:
+              - link [ref=f5e739] [cursor=pointer]:
+                - /url: /goto?url=CAESzAEBxCJF1-0U7u9rsYTa-SKtb1rwC1ZMJoc-Q0oWaKmB6JkIxkyNyYhQ7Q_brEi8ANdzMuNu0zF-1AZC4suaHI8MoT_LyyKMMEAQApD_A3Q86roG4-cgDnWVixue-MhJhRH9ytn7b6tOXEX2CyRQ9hYbzAgFshHzTG4QLxXL5r7YUyDXdILW3Ajzx75oYCur-NPwhbnUwZHklGYDYsBfouJNquLvb1L-ZBScw14W0BGPH8sLRYCpl9C2IOZ0-5Yk7aX7osfXPKTqredJefM&gsessionid=Y4eGzPdmUTKEwc5RPib0poWtSziqVLOF8kOeRF6pSs7G0SU9gmwt7w
+                - generic [ref=f5e740]: 0:04
+              - generic [ref=f5e749]: "Taco Bell Philippines All-New Rice Bowls: Beef & Grilled Chicken BBQ ... Colourful Mexican Burrito Bowl Recipe with Rice, Beans, Paneer and ..."
+        - generic [ref=f5e752]:
+          - generic [ref=f5e757]:
+            - heading [level=2] [ref=f5e759]: Wird auch oft gesucht
+            - generic [ref=f5e761]:
+              - generic [ref=f5e762]:
+                - link [ref=f5e766] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Value+rice+bowl+Taco+Bell&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAgzEAE
+                  - generic [ref=f5e767]: Value rice bowl Taco Bell
+                - link [ref=f5e780] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Boss+Burrito+Taco+Bell+price&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg6EAE
+                  - generic [ref=f5e781]: Boss Burrito Taco Bell price
+                - link [ref=f5e794] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Habanero+burrito,+Taco+bell&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg4EAE
+                  - generic [ref=f5e795]: Habanero burrito, Taco bell
+                - link [ref=f5e808] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Big+baddie+bowl+Taco+Bell&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg3EAE
+                  - generic [ref=f5e809]: Big baddie bowl Taco Bell
+              - generic [ref=f5e819]:
+                - link [ref=f5e823] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Big+Baddie+Bowl+Taco+Bell+calories&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg2EAE
+                  - generic [ref=f5e824]: Big Baddie Bowl Taco Bell calories
+                - link [ref=f5e837] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Taco+Bell+menu&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg1EAE
+                  - generic [ref=f5e838]: Taco Bell menu
+                - link [ref=f5e851] [cursor=pointer]:
+                  - /url: /search?sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&q=Taco+Bell+near+me&sa=X&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ1QJ6BAg0EAE
+                  - generic [ref=f5e852]: Taco Bell near me
+          - navigation [ref=f5e862]:
+            - heading [level=1] [ref=f5e863]: Seitennavigation
+            - text: "1"
+            - link [ref=f5e866] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=10&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAE
+              - text: "2"
+            - link [ref=f5e868] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=20&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAG
+              - text: "3"
+            - link [ref=f5e870] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=30&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAI
+              - text: "4"
+            - link [ref=f5e872] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=40&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAK
+              - text: "5"
+            - link [ref=f5e874] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=50&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAM
+              - text: "6"
+            - link [ref=f5e876] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=60&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAO
+              - text: "7"
+            - link [ref=f5e878] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=70&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAQ
+              - text: "8"
+            - link [ref=f5e880] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=80&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAS
+              - text: "9"
+            - link [ref=f5e882] [cursor=pointer]:
+              - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=90&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8tMDegQILRAU
+              - text: "10"
+            - heading [level=2] [ref=f5e884]:
+              - link [ref=f5e885] [cursor=pointer]:
+                - /url: /search?q=Taco+Bell+Biggie+Hunger+Rice+Bowl+Max+Paneer+Pune+Zomato&sca_esv=5921214cd2287117&sxsrf=AKL5yDiMb_AA4jklodinYZaEWEUJlU8uCA:1796363385426&ei=eVQSa8bNGOKP7NYP-sjesQ8&start=10&sa=N&sstk=AYl2yk8UlPbvF-bWT8dq203dVqYjdGPq745tm4NIMAyywm2J3XZOJMCwPy3LhcaSRjzR5ZBABEPItw3LNYIICegTFZl5J1tZ0juH9A&ved=2ahUKEwiG7uWLh7mYAxXiB9sEHXqkN_YQ8NMDegQILRAW
+                - generic [ref=f5e887]: Weiter
+    - contentinfo [ref=f5e888]:
+      - heading [level=1] [ref=f5e889]: Fußzeilenlinks
